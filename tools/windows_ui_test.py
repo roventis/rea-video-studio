@@ -76,7 +76,7 @@ def main():
         print(f"wizard dismiss: {exc}")
     # New Breakdown nav
     try:
-        win.child_window(title_re="New\\s*Breakdown", control_type="Button").click_input()
+        win.child_window(title="New Breakdown", control_type="CheckBox").click_input()
         result["steps"]["nav_new_breakdown"] = "PASS"
     except Exception as exc:
         shot("02-nav-failed")
