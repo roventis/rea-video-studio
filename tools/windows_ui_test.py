@@ -88,14 +88,17 @@ def main():
             print(f"descendant dump failed: {dump_exc}")
         fail("nav", str(exc))
     shot("02-new-breakdown")
-    # Browse -> file dialog -> type path
+    # Browse -> native file dialog -> type path + Enter (keyboard is the
+    # reliable route for the Windows common dialog)
     try:
-        win.child_window(title="Browse…", control_type="Button").click_input()
+        win.child_window(title_re="Browse.*", control_type="Button").click_input()
+        time.sleep(3)
+        shot("03-file-dialog")
+        from pywinauto.keyboard import send_keys
+        send_keys(str(video.resolve()), with_spaces=True)
+        time.sleep(1)
+        send_keys("{ENTER}")
         time.sleep(2)
-        dlg = Desktop(backend="uia").window(title_re=".*Choose a video.*")
-        dlg.wait("visible", timeout=30)
-        dlg.child_window(control_type="Edit").set_text(str(video))
-        dlg.child_window(title="Open", control_type="Button").click_input()
         result["steps"]["file_dialog"] = "PASS"
     except Exception as exc:
         shot("03-file-dialog-failed"); fail("file_dialog", str(exc))
