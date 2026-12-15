@@ -1,0 +1,11 @@
+[project]
+name = "rea-video-studio"
+version = "0.1.0"
+description = "Native Windows desktop studio for the rea-video breakdown engine. No WebView2."
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = ["PySide6-Essentials>=6.6", "keyring>=24"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

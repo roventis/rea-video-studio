@@ -1,0 +1,48 @@
+# Builds the portable Windows exe on a real Windows runner.
+# Trigger: push a tag like v0.1.0, or run manually from the Actions tab.
+# Download the result from the run's "Artifacts" section.
+name: build-windows
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only needed to attach the exe to a GitHub Release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build portable exe and installer
+        shell: pwsh
+        run: .\build.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rea-video-studio-windows
+          path: |
+            dist/rea-video-studio.exe
+            dist/rea-video-studio-setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/rea-video-studio.exe
+            dist/rea-video-studio-setup.exe
+            dist/SHA256SUMS.txt
