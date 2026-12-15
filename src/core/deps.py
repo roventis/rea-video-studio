@@ -34,7 +34,7 @@ def _version(cmd: list[str]) -> str:
 
 
 def app_ffmpeg_dir() -> Path:
-    """Where the wizard downloads ffmpeg (%APPDATA%\ReaVideoStudio\ffmpeg)."""
+    """Where the wizard downloads ffmpeg (app-data ffmpeg folder)."""
     return app_data_dir() / "ffmpeg"
 
 
