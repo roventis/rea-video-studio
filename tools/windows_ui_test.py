@@ -42,16 +42,37 @@ def main():
                     "-i", "testsrc=duration=5:size=320x240:rate=24",
                     "-pix_fmt", "yuv420p", str(video)],
                    check=True, capture_output=True)
-    app = Application(backend="uia").start(str(EXE))
-    try:
-        win = app.window(title_re=".*rea-video Studio.*")
-        win.wait("visible", timeout=60)
-    except Exception as exc:
+    # Onefile exe spawns a child process; connect via Desktop, not the
+    # launcher PID. First-run wizard is modal: dismiss it via Done.
+    from pywinauto import Desktop
+    subprocess.Popen([str(EXE)])
+    desktop = Desktop(backend="uia")
+    win = None
+    deadline = time.time() + 90
+    while time.time() < deadline:
+        for w in desktop.windows():
+            if "rea-video Studio" in (w.window_text() or ""):
+                win = w
+                break
+        if win:
+            break
+        time.sleep(2)
+    if win is None:
         shot("01-launch-failed")
-        fail("launch", f"main window not visible via UIA: {exc}")
+        fail("launch", "main window not visible via UIA after 90s")
     result["steps"]["launch"] = "PASS"
     shot("01-main-window")
     time.sleep(2)
+    try:
+        done = win.child_window(title="Done", control_type="Button")
+        if done.exists(timeout=5):
+            done.click_input()
+            result["steps"]["first_run_wizard"] = "PASS (dismissed)"
+            time.sleep(1)
+            shot("01b-after-wizard")
+    except Exception as exc:
+        print(f"wizard dismiss: {exc}")
+    app = Application(backend="uia").connect(handle=win.handle)
     # New Breakdown nav
     try:
         win.child_window(title="New Breakdown", control_type="Button").click_input()
@@ -63,7 +84,7 @@ def main():
     try:
         win.child_window(title="Browse…", control_type="Button").click_input()
         time.sleep(2)
-        dlg = app.window(title_re=".*Choose a video.*")
+        dlg = Desktop(backend="uia").window(title_re=".*Choose a video.*")
         dlg.wait("visible", timeout=30)
         dlg.child_window(control_type="Edit").set_text(str(video))
         dlg.child_window(title="Open", control_type="Button").click_input()
@@ -97,7 +118,7 @@ def main():
         (OUT / "run.log").write_text(log.read_text(errors="replace"))
     (OUT / "result.json").write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))
-    app.kill()
+    win.close()
 
 
 if __name__ == "__main__":
