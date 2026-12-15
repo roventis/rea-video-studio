@@ -76,10 +76,17 @@ def main():
         print(f"wizard dismiss: {exc}")
     # New Breakdown nav
     try:
-        win.child_window(title="New Breakdown", control_type="Button").click_input()
+        win.child_window(title_re="New\\s*Breakdown", control_type="Button").click_input()
         result["steps"]["nav_new_breakdown"] = "PASS"
     except Exception as exc:
-        shot("02-nav-failed"); fail("nav", str(exc))
+        shot("02-nav-failed")
+        try:
+            titles = [(d.window_text(), d.element_info.control_type)
+                      for d in win.descendants() if d.window_text()]
+            print("UIA descendants:", titles[:60])
+        except Exception as dump_exc:
+            print(f"descendant dump failed: {dump_exc}")
+        fail("nav", str(exc))
     shot("02-new-breakdown")
     # Browse -> file dialog -> type path
     try:
@@ -95,7 +102,7 @@ def main():
     shot("03-video-selected")
     # Run breakdown
     try:
-        win.child_window(title="Run breakdown", control_type="Button").click_input()
+        win.child_window(title_re="Run breakdown.*", control_type="Button").click_input()
         result["steps"]["run_clicked"] = "PASS"
     except Exception as exc:
         shot("04-run-failed"); fail("run", str(exc))
