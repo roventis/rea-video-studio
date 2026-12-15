@@ -61,6 +61,8 @@ def main():
         shot("01-launch-failed")
         fail("launch", "main window not visible via UIA after 90s")
     result["steps"]["launch"] = "PASS"
+    app = Application(backend="uia").connect(handle=win.handle)
+    win = app.window(handle=win.handle)
     shot("01-main-window")
     time.sleep(2)
     try:
@@ -72,7 +74,6 @@ def main():
             shot("01b-after-wizard")
     except Exception as exc:
         print(f"wizard dismiss: {exc}")
-    app = Application(backend="uia").connect(handle=win.handle)
     # New Breakdown nav
     try:
         win.child_window(title="New Breakdown", control_type="Button").click_input()
