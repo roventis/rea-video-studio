@@ -50,9 +50,9 @@ Write-Host "VC runtime DLLs bundled: $($vcDlls.Count / 2)"
 $common = @(
   "--noconfirm", "--clean", "--windowed",
   "--name", "rea-video-studio",
-  "--icon", "src\assets\app.ico",
-  "--add-data", "src\assets;assets",
-  "--paths", "src",
+  "--icon", "$PWD\src\assets\app.ico",
+  "--add-data", "$PWD\src\assets;assets",
+  "--paths", "$PWD\src",
   "--collect-submodules", "rea_video"
 ) + $exclude + $vcDlls
 
