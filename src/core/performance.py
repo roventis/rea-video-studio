@@ -85,7 +85,19 @@ def apply_priority(pid: int, priority: str) -> bool:
 
 
 def process_rss_bytes(pid: int) -> int | None:
-    """Working set of pid (+children on POSIX best-effort via /proc)."""
+    """Working set of pid (+children best-effort)."""
+    try:
+        import psutil
+        proc = psutil.Process(pid)
+        total = proc.memory_info().rss
+        for child in proc.children(recursive=True):
+            try:
+                total += child.memory_info().rss
+            except Exception:
+                pass
+        return total
+    except Exception:
+        pass
     try:
         if os.name == "nt":
             import ctypes
@@ -211,6 +223,8 @@ class MemoryWatchdog:
         return False
 
     def run(self) -> None:
+        if self.check_once():
+            return
         while not self._stop.wait(self.interval):
             if self.check_once():
                 return

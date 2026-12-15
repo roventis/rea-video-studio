@@ -58,7 +58,7 @@ def test_thread_env_in_log_line(tmp_path):
     from core.runner import JobRunner
     from core.selfcheck import make_test_video
     video = make_test_video(tmp_path)
-    profile = PerfProfile("threads", 3, "normal", 0)
+    profile = PerfProfile("threads", 2, "normal", 0)
     opts = JobOptions(video=video, output_dir=tmp_path / "out",
                       no_stems=True, packaging=False,
                       perf=profile.to_dict())
@@ -66,8 +66,7 @@ def test_thread_env_in_log_line(tmp_path):
     assert JobRunner(opts, on_log=lines.append).run() == 0
     perf_lines = [l for l in lines if l.startswith("[perf]")]
     print(perf_lines)
-    assert any("OMP_NUM_THREADS': '3'" in l or 'OMP_NUM_THREADS=3' in l
-               or "'OMP_NUM_THREADS': '3'" in l for l in perf_lines)
+    assert any("'OMP_NUM_THREADS': '2'" in l for l in perf_lines)
     assert (tmp_path / "out" / "breakdown.json").exists()
 
 
