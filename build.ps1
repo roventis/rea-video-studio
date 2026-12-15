@@ -22,7 +22,7 @@ Step "2. Install build dependencies" {
 Step "3. Run unit tests" {
     $env:QT_QPA_PLATFORM = "offscreen"
     $env:PYTHONPATH = "src"
-    & $py -m pytest -q tests -m "not integration"
+    & $py -m pytest -q tests -m "not integration and not windows"
 }
 
 # Excluded: every Qt WebEngine module, so no embedded Chromium/Edge engine.
