@@ -98,6 +98,16 @@ Step "7. Self-test the packaged exe" {
     if ($proc.ExitCode -ne 0 -or ($marker -notmatch "selftest ok")) { throw "self-test failed" }
 }
 
+Step "7b. Engine entry point in packaged exe" {
+    $proc = Start-Process .\dist\rea-video-studio.exe -ArgumentList "--engine","--help" -Wait -PassThru -RedirectStandardOutput dist\engine-help.txt -RedirectStandardError dist\engine-help-err.txt
+    Get-Content dist\engine-help.txt -ErrorAction SilentlyContinue | Select-Object -First 5
+    if ($proc.ExitCode -ne 0) { throw "--engine --help failed (exit $($proc.ExitCode))" }
+    if (-not (Select-String -Path dist\engine-help.txt -Pattern "decompose" -Quiet)) {
+        throw "--engine --help output missing 'decompose'"
+    }
+    Write-Host "  OK: --engine entry point works in frozen exe"
+}
+
 Step "8. Write SHA-256 checksum" {
     $hash = Get-FileHash dist\rea-video-studio.exe -Algorithm SHA256
     "$($hash.Hash.ToLower())  rea-video-studio.exe" | Set-Content dist\SHA256SUMS.txt

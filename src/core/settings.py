@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 APP_NAME = "ReaVideoStudio"
@@ -39,6 +39,9 @@ class Settings:
     model: str = ""
     reduce_motion: bool = False
     first_run_done: bool = False
+    perf_preset: str = "Balanced"
+    perf_custom: dict = field(default_factory=dict)   # name -> PerfProfile dict
+    perf_current: dict = field(default_factory=dict)  # last used profile
 
     @classmethod
     def load(cls) -> "Settings":

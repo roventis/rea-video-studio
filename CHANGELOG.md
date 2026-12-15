@@ -4,6 +4,33 @@ All notable changes to rea-video Studio are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-15
+
+### Fixed
+- **Run breakdown produced no report in the packaged exe.** The runner
+  launched `sys.executable -m rea_video`, which in the frozen exe
+  re-launched the GUI and ignored the arguments. The exe now has a
+  `--engine` entry point calling `rea_video.cli.main` in-process, and the
+  runner uses it when frozen. See docs/bugs/run-breakdown.md.
+
+### Added
+- Pre-flight checks (video, ffmpeg/ffprobe, engine, output folder, disk
+  space, API key) with plain-language fixes before a job starts.
+- Live log saved to `run.log` in the job folder; failure dialog shows the
+  last 30 lines with Copy log / Open log file.
+- Performance section: CPU threads slider (OMP/MKL/OPENBLAS env), process
+  priority (Windows priority class), memory cap watchdog, presets
+  (Balanced/Fast/Low resource + user presets in settings.json, no keys),
+  live resource panel. GPU shown as unavailable with reason: upstream
+  hardcodes CPUExecutionProvider.
+- Advanced options mapped to verified upstream flags: --max-vlm-shots,
+  --workers, --ocr-lang, --no-packaging, --no-ocr, --no-stems, --no-asr;
+  plus keep-intermediates, dry run, retry, batch queue.
+- Help → Diagnostics and Help → Run self-check (real end-to-end breakdown
+  on a generated 5-second video).
+- CI: Windows integration job gates the release; packaged exe verified
+  with `--engine --help`.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

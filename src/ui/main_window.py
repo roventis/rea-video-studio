@@ -6,14 +6,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Qt, Signal
+from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QIcon, QPixmap
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame,
     QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-    QScrollArea, QSpinBox, QSplitter, QStackedWidget, QTextBrowser,
+    QDoubleSpinBox, QGroupBox, QScrollArea, QSlider, QSpinBox,
+    QSplitter, QStackedWidget, QTextBrowser,
     QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -21,12 +22,17 @@ from core import deps, settings as settings_mod
 from core.library import failed_jobs, scan_library, unique_output_dir
 from core.models import Breakdown, JobOptions
 from core.pdf import export_pdf
-from core.runner import STAGE_LABELS, STAGES, JobRunner, mark_failed
+from core.performance import (GPU_UNAVAILABLE_REASON, PerfProfile,
+                              builtin_presets, detect_gpus, logical_cores,
+                              process_rss_bytes, system_ram)
+from core.preflight import failures as preflight_failures, run_preflight
+from core.runner import (STAGE_LABELS, STAGES, JobRunner, build_command,
+                         log_tail, mark_failed)
 from theme.tokens import BUCKET_LABELS, stylesheet, tokens
 from ui.timeline import TimelineWidget
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 VIDEO_FILTER = "Video (*.mp4 *.mov *.mkv *.webm);;All files (*)"
 
 
@@ -86,7 +92,9 @@ class MainWindow(QMainWindow):
         body.addWidget(self._nav_rail())
         self.pages = QStackedWidget()
         self.pages.addWidget(self._home_page())        # 0
-        self.pages.addWidget(self._new_page())         # 1
+        _scroll = QScrollArea(); _scroll.setWidgetResizable(True)
+        _scroll.setWidget(self._new_page())
+        self.pages.addWidget(_scroll)                  # 1
         self.pages.addWidget(self._library_page())     # 2
         self.pages.addWidget(self._result_page())      # 3
         self.pages.addWidget(self._settings_page())    # 4
@@ -98,9 +106,16 @@ class MainWindow(QMainWindow):
         wizard = QAction("First-run setup…", self)
         wizard.triggered.connect(lambda: self.show_wizard(force=True))
         self.menuBar().addMenu("File").addAction(wizard)
+        help_menu = self.menuBar().addMenu("Help")
+        diag = QAction("Diagnostics…", self)
+        diag.triggered.connect(self.show_diagnostics)
+        help_menu.addAction(diag)
+        selfcheck = QAction("Run self-check", self)
+        selfcheck.triggered.connect(self.run_self_check)
+        help_menu.addAction(selfcheck)
         about = QAction("About rea-video Studio", self)
         about.triggered.connect(self.show_about)
-        self.menuBar().addMenu("Help").addAction(about)
+        help_menu.addAction(about)
 
     def _nav_rail(self) -> QWidget:
         rail = QWidget()
@@ -261,6 +276,12 @@ class MainWindow(QMainWindow):
         self._mode_changed()  # initial state matches the default (tools-only)
         layout.addWidget(opts)
 
+        layout.addWidget(self._performance_card())
+        layout.addWidget(self._advanced_card())
+        layout.addWidget(self._batch_card())
+        self.resource_label = QLabel("")
+        self.resource_label.setAccessibleName("Live resource use")
+        layout.addWidget(self.resource_label)
         self.stage_label = QLabel("")
         layout.addWidget(self.stage_label)
         self.progress = QProgressBar()
@@ -278,10 +299,294 @@ class MainWindow(QMainWindow):
         self.cancel_btn.setEnabled(False)
         self.cancel_btn.clicked.connect(self._cancel_job)
         row.addWidget(self.cancel_btn)
+        self.dry_btn = QPushButton("Dry run")
+        self.dry_btn.setAccessibleName("Dry run: validate and show command")
+        self.dry_btn.clicked.connect(self._dry_run)
+        row.addWidget(self.dry_btn)
+        self.retry_btn = QPushButton("Retry last job")
+        self.retry_btn.setAccessibleName("Retry last job with same options")
+        self.retry_btn.setEnabled(False)
+        self.retry_btn.clicked.connect(self._retry_job)
+        row.addWidget(self.retry_btn)
         row.addStretch(1)
         layout.addLayout(row)
         layout.addStretch(1)
         return page
+
+    # performance / advanced / batch -----------------------------------
+    def _performance_card(self) -> QWidget:
+        box = QGroupBox("Performance")
+        form = QFormLayout(box)
+        self.preset_combo = QComboBox()
+        self.preset_combo.setAccessibleName("Performance preset")
+        for name in list(builtin_presets()) + list(self.settings.perf_custom):
+            self.preset_combo.addItem(name)
+        self.preset_combo.addItem("Custom")
+        idx = self.preset_combo.findText(self.settings.perf_preset)
+        if idx >= 0:
+            self.preset_combo.setCurrentIndex(idx)
+        self.preset_combo.currentTextChanged.connect(self._preset_changed)
+        form.addRow("Preset", self.preset_combo)
+        cores = logical_cores()
+        self.threads_slider = QSlider(Qt.Orientation.Horizontal)
+        self.threads_slider.setRange(1, cores)
+        self.threads_slider.setValue(max(1, cores - 1))
+        self.threads_slider.setAccessibleName("CPU threads")
+        self.threads_label = QLabel(f"{max(1, cores-1)} of {cores} cores")
+        self.threads_slider.valueChanged.connect(
+            lambda v: self.threads_label.setText(f"{v} of {cores} cores"))
+        trow = QHBoxLayout(); trow.addWidget(self.threads_slider)
+        trow.addWidget(self.threads_label)
+        form.addRow("CPU threads", trow)
+        self.priority_combo = QComboBox()
+        self.priority_combo.setAccessibleName("Process priority")
+        for label, value in (("Normal", "normal"),
+                             ("Below normal", "below_normal"),
+                             ("Idle", "idle")):
+            self.priority_combo.addItem(label, value)
+        form.addRow("Priority", self.priority_combo)
+        self.mem_cap_spin = QDoubleSpinBox()
+        self.mem_cap_spin.setRange(0, 256); self.mem_cap_spin.setDecimals(1)
+        self.mem_cap_spin.setSuffix(" GB (0 = no cap)")
+        self.mem_cap_spin.setAccessibleName("Memory limit in gigabytes")
+        total, avail = system_ram()
+        ram = (f"RAM: {avail/1024**3:.1f} GB available of "
+               f"{total/1024**3:.1f} GB" if total else "RAM: unknown")
+        form.addRow("Memory limit", self.mem_cap_spin)
+        form.addRow("", QLabel(ram))
+        self.gpu_combo = QComboBox()
+        self.gpu_combo.setAccessibleName("GPU (unavailable)")
+        self.gpu_combo.addItem("CPU only (engine default)", "cpu")
+        for gpu in detect_gpus():
+            self.gpu_combo.addItem(f"{gpu} — unavailable", "gpu")
+        self.gpu_combo.setEnabled(False)
+        self.gpu_combo.setToolTip(GPU_UNAVAILABLE_REASON)
+        form.addRow("GPU", self.gpu_combo)
+        form.addRow("", QLabel("GPU unavailable: " + GPU_UNAVAILABLE_REASON))
+        save_row = QHBoxLayout()
+        self.preset_name_edit = QLineEdit()
+        self.preset_name_edit.setPlaceholderText("Save current as preset…")
+        self.preset_name_edit.setAccessibleName("New preset name")
+        save_btn = QPushButton("Save preset")
+        save_btn.clicked.connect(self._save_preset)
+        save_row.addWidget(self.preset_name_edit); save_row.addWidget(save_btn)
+        form.addRow("", save_row)
+        self._preset_changed(self.preset_combo.currentText())
+        return box
+
+    def _preset_changed(self, name: str) -> None:
+        presets = {**builtin_presets(),
+                   **{k: PerfProfile.from_dict(v) for k, v in
+                      self.settings.perf_custom.items()}}
+        profile = presets.get(name)
+        if profile is None:
+            return
+        self.threads_slider.setValue(profile.effective_threads())
+        idx = self.priority_combo.findData(profile.priority)
+        if idx >= 0:
+            self.priority_combo.setCurrentIndex(idx)
+        self.mem_cap_spin.setValue(profile.memory_cap_gb)
+
+    def _current_profile(self) -> PerfProfile:
+        return PerfProfile(
+            name=self.preset_combo.currentText(),
+            threads=self.threads_slider.value(),
+            priority=str(self.priority_combo.currentData()),
+            memory_cap_gb=self.mem_cap_spin.value(), gpu="cpu")
+
+    def _save_preset(self) -> None:
+        name = self.preset_name_edit.text().strip()
+        if not name:
+            return
+        profile = self._current_profile(); profile.name = name
+        self.settings.perf_custom[name] = profile.to_dict()
+        self.settings.save()
+        if self.preset_combo.findText(name) < 0:
+            self.preset_combo.insertItem(self.preset_combo.count() - 1, name)
+        self.preset_combo.setCurrentText(name)
+        self.log(f"Saved performance preset '{name}' (no keys stored)")
+
+    def _advanced_card(self) -> QWidget:
+        box = QGroupBox("Advanced")
+        box.setCheckable(True); box.setChecked(False)
+        form = QFormLayout(box)
+        def spin(name, lo, hi, val, tip):
+            w = QSpinBox(); w.setRange(lo, hi); w.setValue(val)
+            w.setAccessibleName(name); w.setToolTip(tip); return w
+        def check(name, tip):
+            w = QCheckBox(name); w.setAccessibleName(name)
+            w.setToolTip(tip); return w
+        self.max_shots_spin = spin("Max vision shots", 1, 500, 60,
+            "Most shots sent to the vision model (default 60) — flag: --max-vlm-shots")
+        form.addRow("Max vision shots", self.max_shots_spin)
+        self.workers_spin = spin("Vision workers", 0, 32, 0,
+            "Parallel vision-model calls (0 = engine default) — flag: --workers")
+        form.addRow("Vision workers", self.workers_spin)
+        self.ocr_combo = QComboBox()
+        self.ocr_combo.setAccessibleName("OCR language")
+        self.ocr_combo.setToolTip("Subtitle/overlay OCR language — flag: --ocr-lang")
+        for label, value in (("Default (Chinese/mixed)", None), ("English", "en"),
+                             ("Japanese", "ja"), ("Korean", "ko")):
+            self.ocr_combo.addItem(label, value)
+        form.addRow("OCR language", self.ocr_combo)
+        self.packaging_check = check("Packaging layer (subtitles, stickers, SFX)",
+            "On by default; off saves ~30-50s per minute — flag: --no-packaging when off")
+        self.packaging_check.setChecked(True)
+        form.addRow("", self.packaging_check)
+        self.no_ocr_check = check("Skip OCR", "flag: --no-ocr")
+        form.addRow("", self.no_ocr_check)
+        self.no_stems_check = check("Skip voice/music separation",
+            "Faster; no stems output — flag: --no-stems")
+        form.addRow("", self.no_stems_check)
+        self.no_asr_check = check("Skip speech recognition", "flag: --no-asr")
+        form.addRow("", self.no_asr_check)
+        self.keep_temp_check = check("Keep intermediate files",
+            "App-level: when off, temp files are deleted after success only")
+        self.keep_temp_check.setChecked(True)
+        form.addRow("", self.keep_temp_check)
+        return box
+
+    def _batch_card(self) -> QWidget:
+        box = QGroupBox("Batch queue")
+        layout = QVBoxLayout(box)
+        self.batch_list = QListWidget()
+        self.batch_list.setAccessibleName("Batch queue with per-item status")
+        self.batch_list.setMaximumHeight(110)
+        layout.addWidget(self.batch_list)
+        row = QHBoxLayout()
+        add_btn = QPushButton("Add current video to queue")
+        add_btn.clicked.connect(self._batch_add)
+        clear_btn = QPushButton("Clear queue")
+        clear_btn.clicked.connect(self._batch_clear)
+        row.addWidget(add_btn); row.addWidget(clear_btn); row.addStretch(1)
+        layout.addLayout(row)
+        self._batch: list[Path] = []
+        return box
+
+    def _batch_add(self) -> None:
+        if self.video_path is None:
+            QMessageBox.information(self, "No video", "Choose a video first.")
+            return
+        self._batch.append(self.video_path)
+        self.batch_list.addItem(f"Queued — {self.video_path.name}")
+
+    def _batch_clear(self) -> None:
+        self._batch.clear(); self.batch_list.clear()
+
+    def _collect_options(self, video: Path, out: Path) -> JobOptions:
+        return JobOptions(
+            video=video, output_dir=out,
+            language=str(self.lang_combo.currentData()),
+            use_vlm=bool(self.mode_combo.currentData()),
+            highlights=self.highlights_check.isChecked(),
+            provider=str(self.provider_combo.currentData()),
+            endpoint=self.endpoint_edit.text().strip(),
+            model=self.model_edit.text().strip(),
+            max_vlm_shots=self.max_shots_spin.value(),
+            workers=self.workers_spin.value(),
+            ocr_lang=self.ocr_combo.currentData(),
+            packaging=self.packaging_check.isChecked(),
+            no_ocr=self.no_ocr_check.isChecked(),
+            no_stems=self.no_stems_check.isChecked(),
+            no_asr=self.no_asr_check.isChecked(),
+            keep_intermediates=self.keep_temp_check.isChecked(),
+            perf=self._current_profile().to_dict())
+
+    def _dry_run(self) -> None:
+        if self.video_path is None:
+            QMessageBox.information(self, "No video", "Choose a video first.")
+            return
+        out = unique_output_dir(self.settings.library_root(), self.video_path)
+        opts = self._collect_options(self.video_path, out)
+        key = self.key_edit.text().strip() or settings_mod.get_api_key(opts.provider)
+        checks = run_preflight(opts, self.settings.ffmpeg_path, key)
+        lines = [f"{'OK ' if c.ok else 'FAIL'} {c.name}: {c.message}"
+                 + (f"\n     Fix: {c.fix}" if c.fix else "") for c in checks]
+        lines.append("\nCommand:\n" + subprocess.list2cmdline(build_command(opts)))
+        QMessageBox.information(self, "Dry run", "\n".join(lines))
+
+    def _retry_job(self) -> None:
+        last = getattr(self, "_last_opts", None)
+        if last is None:
+            return
+        self.video_path = last.video
+        self._start_job(last.video)
+
+    # diagnostics / self-check ------------------------------------------
+    def show_diagnostics(self) -> None:
+        import platform as _platform
+        total, avail = system_ram()
+        try:
+            import rea_video
+            engine_ver = getattr(rea_video, "__version__", "installed")
+        except ImportError:
+            engine_ver = "not importable"
+        try:
+            import keyring
+            backend = type(keyring.get_keyring()).__name__
+        except Exception:
+            backend = "unavailable"
+        ffmpeg = deps.check_all(self.settings.ffmpeg_path)
+        lines = [
+            f"rea-video Studio {VERSION}",
+            f"OS: {_platform.platform()}",
+            f"CPU: {_platform.processor() or 'unknown'} ({logical_cores()} logical cores)",
+            f"RAM: {avail/1024**3:.1f} GB available of {total/1024**3:.1f} GB" if total else "RAM: unknown",
+            f"GPUs detected: {', '.join(detect_gpus()) or 'none'} (engine uses CPU)",
+            *[f"{d.name}: {d.detail}" for d in ffmpeg],
+            f"rea-video engine: {engine_ver}",
+            f"Python: {sys.version.split()[0]} ({'frozen exe' if getattr(sys,'frozen',False) else 'source'})",
+            f"Keyring backend: {backend}",
+            "Last engine command: " + (subprocess.list2cmdline(JobRunner.last_command)
+                                       if JobRunner.last_command else "(none yet)"),
+        ]
+        text = "\n".join(lines)
+        dlg = QDialog(self); dlg.setWindowTitle("Diagnostics")
+        layout = QVBoxLayout(dlg)
+        view = QPlainTextEdit(text); view.setReadOnly(True)
+        view.setAccessibleName("Diagnostics text")
+        layout.addWidget(view)
+        copy_btn = QPushButton("Copy diagnostics")
+        from PySide6.QtWidgets import QApplication as _App
+        copy_btn.clicked.connect(lambda: _App.clipboard().setText(text))
+        layout.addWidget(copy_btn)
+        dlg.resize(640, 420); dlg.exec()
+
+    def run_self_check(self) -> None:
+        self.log("Running self-check (generated 5s video, tools-only)…")
+        from core.selfcheck import run_selfcheck
+        class _T(QThread):
+            done = Signal(bool, str)
+            def run(self_inner):  # noqa: N805
+                ok, report = run_selfcheck(
+                    self.settings.ffmpeg_path,
+                    on_log=lambda l: self.thread.log.emit(l) if self.thread else None)
+                self_inner.done.emit(ok, report)
+        self._selfcheck_thread = _T()
+        self._selfcheck_thread.done.connect(
+            lambda ok, report: QMessageBox.information(
+                self, "Self-check", ("PASS — " if ok else "") + report))
+        self._selfcheck_thread.start()
+
+    def _show_job_error(self, out: Path, code: int) -> None:
+        tail = log_tail(out, 30)
+        dlg = QDialog(self); dlg.setWindowTitle("Breakdown failed")
+        layout = QVBoxLayout(dlg)
+        layout.addWidget(QLabel(
+            f"The engine exited with code {code}. Last log lines:"))
+        view = QPlainTextEdit(tail); view.setReadOnly(True)
+        view.setAccessibleName("Last 30 log lines")
+        layout.addWidget(view)
+        row = QHBoxLayout()
+        from PySide6.QtWidgets import QApplication as _App
+        copy_btn = QPushButton("Copy log")
+        copy_btn.clicked.connect(lambda: _App.clipboard().setText(tail))
+        open_btn = QPushButton("Open log file")
+        open_btn.clicked.connect(lambda: QDesktopServices.openUrl(
+            QUrl.fromLocalFile(str(out / "run.log"))))
+        row.addWidget(copy_btn); row.addWidget(open_btn)
+        layout.addLayout(row)
+        dlg.resize(680, 440); dlg.exec()
 
     def _mode_changed(self) -> None:
         vlm = bool(self.mode_combo.currentData())
@@ -314,17 +619,21 @@ class MainWindow(QMainWindow):
 
     # job --------------------------------------------------------------
     def _run_job(self) -> None:
+        if self._batch:
+            video = self._batch.pop(0)
+            if self.batch_list.count():
+                self.batch_list.item(0).setText(f"Running — {video.name}")
+            self._start_job(video)
+            return
         if self.video_path is None:
             QMessageBox.information(self, "No video", "Choose or drop a video first.")
             return
+        self._start_job(self.video_path)
+
+    def _start_job(self, video: Path) -> None:
         use_vlm = bool(self.mode_combo.currentData())
         provider = str(self.provider_combo.currentData())
         key = self.key_edit.text().strip() or settings_mod.get_api_key(provider)
-        if use_vlm and not key:
-            QMessageBox.warning(self, "API key needed",
-                                "Vision-model mode needs an API key, or switch "
-                                "to tools-only offline mode.")
-            return
         if self.key_edit.text().strip():
             try:
                 settings_mod.set_api_key(provider, self.key_edit.text().strip())
@@ -332,20 +641,26 @@ class MainWindow(QMainWindow):
             except settings_mod.SecretStoreUnavailable as exc:
                 QMessageBox.warning(self, "Cannot store key", str(exc))
                 return
-        out = unique_output_dir(self.settings.library_root(), self.video_path)
-        opts = JobOptions(
-            video=self.video_path, output_dir=out,
-            language=str(self.lang_combo.currentData()),
-            use_vlm=use_vlm,
-            highlights=self.highlights_check.isChecked(),
-            provider=provider,
-            endpoint=self.endpoint_edit.text().strip(),
-            model=self.model_edit.text().strip(),
-        )
+        out = unique_output_dir(self.settings.library_root(), video)
+        opts = self._collect_options(video, out)
+        checks = run_preflight(opts, self.settings.ffmpeg_path, key)
+        bad = preflight_failures(checks)
+        for c in checks:
+            self.log(f"[preflight] {'OK' if c.ok else 'FAIL'} {c.name}: {c.message}")
+        if bad:
+            QMessageBox.warning(self, "Cannot start breakdown",
+                "\n\n".join(f"{c.message}\nFix: {c.fix}" for c in bad))
+            return
+        self._last_opts = opts
+        self.settings.perf_preset = self.preset_combo.currentText()
+        self.settings.perf_current = opts.perf
+        self.settings.save()
         self._job_out = out
+        self._job_started = __import__("time").time()
         self.runner = JobRunner(opts, api_key=key,
                                 on_log=self._thread_log,
-                                on_stage=self._thread_stage)
+                                on_stage=self._thread_stage,
+                                ffmpeg_dir=self.settings.ffmpeg_path)
         self.thread = JobThread(self.runner)
         self.thread.log.connect(self.log)
         self.thread.stage.connect(self._on_stage)
@@ -355,6 +670,26 @@ class MainWindow(QMainWindow):
         self.progress.setValue(0)
         self.log(f"Starting breakdown → {out}")
         self.thread.start()
+        self._resource_timer = QTimer(self)
+        self._resource_timer.timeout.connect(self._update_resources)
+        self._resource_timer.start(1000)
+
+    def _update_resources(self) -> None:
+        import time as _time
+        proc = getattr(self.runner, "_proc", None) if self.runner else None
+        if proc is None or proc.poll() is not None:
+            return
+        rss = process_rss_bytes(proc.pid)
+        total, avail = system_ram()
+        elapsed = int(_time.time() - getattr(self, "_job_started", _time.time()))
+        self.resource_label.setText(
+            f"Elapsed {elapsed//60:02d}:{elapsed%60:02d} · "
+            f"job RAM {rss/1024**3:.2f} GB" if rss else
+            f"Elapsed {elapsed//60:02d}:{elapsed%60:02d}")
+        if avail:
+            self.resource_label.setText(
+                self.resource_label.text() +
+                f" · {avail/1024**3:.1f} GB RAM available · GPU: CPU (engine)")
 
     # callbacks arrive on worker threads; re-emit through the QThread signals
     def _thread_log(self, line: str) -> None:
@@ -381,24 +716,41 @@ class MainWindow(QMainWindow):
     def _job_done(self, code: int) -> None:
         self.run_btn.setEnabled(True)
         self.cancel_btn.setEnabled(False)
+        self.retry_btn.setEnabled(True)
+        timer = getattr(self, "_resource_timer", None)
+        if timer:
+            timer.stop()
         out = getattr(self, "_job_out", None)
+        if self.batch_list.count() and getattr(self, "_batch", None) is not None:
+            item = self.batch_list.item(0)
+            if item and item.text().startswith("Running"):
+                item.setText(("Done — " if code == 0 else "Failed — ")
+                             + item.text().removeprefix("Running — "))
+                self.batch_list.takeItem(0)
         if code == 0 and out is not None:
             self.progress.setValue(len(STAGES))
             self.stage_label.setText("Done")
             self.refresh_library()
             from core.models import parse_breakdown
             bd = parse_breakdown(out)
-            if bd:
+            if bd and not self._batch:
                 self.open_breakdown(bd)
         else:
-            reason = ("Cancelled by user." if code == -1
-                      else f"rea-video exited with code {code}. See the log.")
+            if getattr(self.runner, "memory_exceeded", False):
+                reason = "Cancelled: memory limit exceeded (see run.log)."
+            elif code == -1:
+                reason = "Cancelled by user."
+            else:
+                reason = f"rea-video exited with code {code}."
             if out is not None:
                 mark_failed(out, reason)
             self.stage_label.setText(reason)
             self.log(reason)
+            if code not in (0, -1) and out is not None:
+                self._show_job_error(out, code)
+        if self._batch:
+            self._run_job()
 
-    # --------------------------------------------------------- library --
     def _library_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)

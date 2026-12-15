@@ -33,6 +33,11 @@ def _version(cmd: list[str]) -> str:
         return str(exc)
 
 
+def app_ffmpeg_dir() -> Path:
+    """Where the wizard downloads ffmpeg (%APPDATA%\ReaVideoStudio\ffmpeg)."""
+    return app_data_dir() / "ffmpeg"
+
+
 def check_all(ffmpeg_dir: str = "") -> list[DepStatus]:
     results: list[DepStatus] = []
     for tool in ("ffmpeg", "ffprobe"):

@@ -42,6 +42,12 @@ class JobOptions:
     provider: str = "gemini"           # gemini | openai-compatible (Doubao etc.)
     endpoint: str = ""                 # base URL for openai-compatible
     model: str = ""
+    workers: int = 0                   # --workers (VLM parallelism), 0 = upstream default
+    no_ocr: bool = False               # --no-ocr
+    no_stems: bool = False             # --no-stems (skip voice/music separation)
+    no_asr: bool = False               # --no-asr
+    keep_intermediates: bool = True    # app-level: keep temp files after success
+    perf: dict = field(default_factory=dict)  # PerfProfile dict; never holds keys
 
 
 @dataclass

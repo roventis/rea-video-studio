@@ -13,7 +13,30 @@ permissions:
   contents: read
 
 jobs:
+  integration:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          py -3.11 -m venv .venv-build
+          .\.venv-build\Scripts\python -m pip install -r requirements.txt pytest
+      - name: Integration self-check (real end-to-end breakdown)
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:PYTHONPATH = "src"
+          .\.venv-build\Scripts\python -m pytest -q tests -m integration
+
   build:
+    needs: integration
     runs-on: windows-latest
     permissions:
       contents: write   # only to create the GitHub Release on tag builds

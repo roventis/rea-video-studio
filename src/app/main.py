@@ -38,7 +38,28 @@ def selftest() -> int:
     return 0
 
 
+def engine_main(argv: list[str]) -> int:
+    """`--engine <rea-video args>`: run the bundled engine, never the GUI.
+
+    Entry point verified upstream: rea_video.cli:main (console script).
+    A --windowed exe has no console and sys.stdout may be None; reopen the
+    inherited pipe fds so output reaches the parent process log.
+    """
+    import os
+    for fd, name in ((1, "stdout"), (2, "stderr")):
+        try:
+            stream = os.fdopen(os.dup(fd), "w", encoding="utf-8",
+                               errors="replace", buffering=1)
+            setattr(sys, name, stream)
+        except OSError:
+            pass
+    from rea_video.cli import main as rea_main
+    return int(rea_main(argv) or 0)
+
+
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "--engine":
+        return engine_main(sys.argv[2:])
     if "--selftest" in sys.argv:
         return selftest()
     app = QApplication(sys.argv)
