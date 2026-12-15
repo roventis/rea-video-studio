@@ -1,99 +1,112 @@
+<div align="center">
+
+<img src="src/assets/logo-256.png" width="128" alt="rea-video Studio logo">
+
 # rea-video Studio
 
-Native Windows desktop workbench for [rea-video](https://github.com/JuneYaooo/rea-video),
-the open-source engine that reverse-engineers a video shot by shot — filmed,
-AI-generated, or coded — and writes a breakdown report plus a `VIDEO.md` package.
+**Reverse-engineer any video, shot by shot — filmed, AI-generated, or coded.**
 
-**No WebView2.** The UI is fully native Qt widgets (PySide6). No Tauri, no
-pywebview, no Qt WebEngine, no embedded browser anywhere. PDF export is
-rendered natively with Qt, not by driving Chrome/Edge (which is what
-upstream `rea-video pdf` does — a deliberate difference).
+A native Windows desktop app wrapping the open-source
+[rea-video](https://github.com/JuneYaooo/rea-video) engine (Apache-2.0).
 
-## Features
+[![Latest release](https://img.shields.io/github/v/release/roventis/rea-video-studio)](https://github.com/roventis/rea-video-studio/releases/latest)
+[![Build](https://github.com/roventis/rea-video-studio/actions/workflows/build-windows.yml/badge.svg)](https://github.com/roventis/rea-video-studio/actions/workflows/build-windows.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey)](#quick-start)
+[![No WebView2](https://img.shields.io/badge/WebView2-none-success)](#why-this-is-different)
 
-- Drag & drop / browse a video (mp4, mov, mkv, webm), including paths with
-  spaces and Chinese characters
-- Options: report language (English / 中文), tools-only offline mode or
-  vision-model mode, highlights/magic-moment analysis (vision model only,
-  matching upstream)
-- API keys (Gemini, or OpenAI-compatible such as Doubao/Ark) stored in
-  **Windows Credential Manager** via `keyring` — never in a file. Keys reach
-  the engine only through the child process environment
-- Live pipeline stages (split → check cuts → gather evidence → decide →
-  plan remake) driven by upstream `progress.json`, cancel button that kills
-  the whole process tree (no orphaned ffmpeg), collapsible log drawer
-- Library + Home cards with thumbnails and dominant-production badges;
-  result view with a zoomable, clickable shot timeline coloured by
-  production type (filmed green, AI violet, coded blue, uncertain amber),
-  shot list and evidence/remake detail pane
-- Open `report.html` in your default browser, open the `VIDEO.md` folder,
-  export PDF natively
-- Settings: language, theme (dark/light), ffmpeg folder, output folder,
-  model endpoint, reduce motion
-- First-run setup wizard: checks ffmpeg, rea-video, Python and the audio
-  models; can auto-download ffmpeg on Windows. UVR/BandIt models (~216 MB)
-  download automatically on the first breakdown, as upstream does
-- Failed/cancelled jobs are marked (`FAILED.txt`) and shown in the Library
+### [Download the latest release](https://github.com/roventis/rea-video-studio/releases/latest) · [Build from source](#build-from-source)
 
-## Run from source
+</div>
+
+![Result view](docs/screenshots/result.png)
+
+*Result view with a sample breakdown: shot timeline coloured by production type, evidence and remake notes per shot.*
+
+## What it does
+
+Drop in a video; rea-video Studio splits it into shots, gathers evidence for
+each one, decides how it was most likely made, and writes a report plus a
+`VIDEO.md` remake package.
+
+| Feature | Details |
+|---|---|
+| Shot breakdown | Every shot labelled filmed / AI-generated / coded / uncertain, with confidence and evidence |
+| Two modes | Tools-only (fully offline, free) or vision-model (Gemini, Doubao, or any OpenAI-compatible endpoint) |
+| Highlights | Optional magic-moment analysis (vision-model mode) |
+| Reports | HTML report, `VIDEO.md` package, native PDF export |
+| Library | Past breakdowns with thumbnails and dominant-type badges |
+| Languages | Report in English or 中文 |
+| Live pipeline | Stage progress (split → evidence → decide → remake plan), cancel, log drawer |
+
+## Quick start
+
+1. **Download** `rea-video-studio.exe` (portable) or the installer from the
+   [latest release](https://github.com/roventis/rea-video-studio/releases/latest).
+   No Python, no WebView2, no Visual C++ Redistributable needed. The exe is
+   unsigned, so Windows SmartScreen may warn on first launch
+   ("More info → Run anyway"); verify it against `SHA256SUMS.txt`.
+2. **Run it.** The first-run wizard checks ffmpeg and can download it for
+   you. Audio models (~216 MB) download automatically on the first breakdown.
+3. **Drop a video** (mp4, mov, mkv, webm) onto the window, pick a mode, and
+   run the breakdown.
+
+## Screenshots
+
+| New Breakdown | Library |
+|---|---|
+| ![New Breakdown](docs/screenshots/new-breakdown.png) | ![Library](docs/screenshots/library.png) |
+
+| Result | Settings |
+|---|---|
+| ![Result](docs/screenshots/result.png) | ![Settings](docs/screenshots/settings.png) |
+
+Screenshots are real renders of the app (offscreen Qt capture); the Result
+view shows a sample breakdown.
+
+## Why this is different
+
+- **Fully native UI** (PySide6 / Qt Widgets). No browser engine, no
+  WebView2, no Qt WebEngine, no localhost server — the build fails in CI if
+  any WebView2/WebEngine file enters the bundle.
+- **API keys stay in Windows Credential Manager** (via `keyring`), never in
+  a file, and reach the engine only through the child process environment.
+- **Offline by default.** Tools-only mode needs no account and no network.
+- **PDF export is rendered natively** with Qt, not by driving Chrome/Edge.
+
+## Build from source
+
+Windows 10/11 x64, Python 3.11:
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-winget install Gyan.FFmpeg   # then open a new terminal
+winget install Gyan.FFmpeg
 .\.venv\Scripts\python src\app\main.py
 ```
 
-## Build the portable exe + installer (Windows only)
-
-PyInstaller cannot cross-compile, so packaging runs on Windows 10/11 x64:
+Portable exe + installer (PyInstaller + Inno Setup):
 
 ```powershell
-winget install JRSoftware.InnoSetup   # optional, for the installer
 .\build.ps1
 ```
 
-Outputs `dist\rea-video-studio.exe` (portable) and
-`dist\rea-video-studio-setup.exe` (Inno Setup installer). The script fails
-the build if any WebView2 reference appears in the exe.
+Tests:
 
-## Getting a vision-model API key (optional)
-
-- **Gemini:** create a key at <https://aistudio.google.com/apikey>, paste it
-  in New Breakdown → API key. It is saved to Windows Credential Manager.
-- **Doubao / other OpenAI-compatible:** choose that provider, enter the
-  endpoint base URL (ending in `/v1`), the model name, and the key.
-- No key? Tools-only mode runs fully offline for free; labels that need
-  eyes on frames are marked uncertain instead of guessed.
-
-## Troubleshooting
-
-- **ffmpeg not found** — install it (`winget install Gyan.FFmpeg`), reopen
-  the app, or set its folder in Settings. The setup wizard can also
-  download a static build into `%APPDATA%\ReaVideoStudio\ffmpeg`.
-- **rea-video not found** — `pip install "rea-video[ocr] @ git+https://github.com/JuneYaooo/rea-video"`.
-  On Python ≤ 3.12, if OpenCV conflicts:
-  `pip uninstall -y opencv-python && pip install --force-reinstall --no-deps "opencv-python-headless>=4.8,<5"`.
-- **First run is slow** — audio separation models download once (~216 MB).
-  A 30-second video takes about a minute offline after that.
-- **VLM failed** — the report still completes offline; check the `VLM:`
-  status in the result view and your key/endpoint.
-- Settings live in `%APPDATA%\ReaVideoStudio\settings.json`; breakdowns in
-  your chosen output folder (default `Documents\rea-video-breakdowns`).
-  The app writes nowhere else.
-
-## Tests
-
-```bash
-python -m pytest -q
+```powershell
+$env:QT_QPA_PLATFORM = "offscreen"; $env:PYTHONPATH = "src"
+.\.venv\Scripts\python -m pytest -q tests
 ```
 
-Core wrapper tests (command building, env/key handling, breakdown parsing,
-library scan, cancel kills the process tree) plus a main-window smoke test
-and a no-WebEngine source check.
+## Documentation
 
-## License / attribution
+- [User guide](docs/user-guide.md)
+- [Architecture](docs/architecture.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
-Apache-2.0. Built on rea-video by JuneYaooo and contributors
-(<https://github.com/JuneYaooo/rea-video>). Only remake content you have
-the rights to.
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Built on
+[rea-video](https://github.com/JuneYaooo/rea-video) by JuneYaooo and
+contributors. Only remake content you have the rights to.
