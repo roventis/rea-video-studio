@@ -53,7 +53,12 @@ $common = @(
   "--icon", "$PWD\src\assets\app.ico",
   "--add-data", "$PWD\src\assets;assets",
   "--paths", "$PWD\src",
-  "--collect-submodules", "rea_video"
+  "--collect-submodules", "rea_video",
+  # Data files the engine reads at runtime (found missing by the GUI
+  # verification run: capabilities/routing.yaml, rapidocr config.yaml)
+  "--collect-data", "rea_video",
+  "--collect-data", "rapidocr_onnxruntime",
+  "--collect-data", "rapidocr"
 ) + $exclude + $vcDlls
 
 # 4. Onedir build first: a plain folder we can inspect file by file.

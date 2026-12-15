@@ -121,6 +121,11 @@ def main():
                 break
         if found:
             break
+        for w in Desktop(backend="uia").windows():
+            if "Breakdown failed" in (w.window_text() or ""):
+                shot("04-breakdown-failed-dialog")
+                fail("breakdown_output",
+                     "app showed 'Breakdown failed' dialog; see screenshot")
         time.sleep(5)
     shot("04-after-run")
     if not found:
