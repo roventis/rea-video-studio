@@ -1,0 +1,104 @@
+"""Step 1: drive the PACKAGED exe on windows-latest via pywinauto (UIA).
+
+Usage: python tools/windows_ui_test.py <exe> <outdir>
+Screenshots + result.json + run.log copy land in <outdir>. Exit 1 on any
+failed step, printing the last 50 lines of run.log if present.
+This is a real GUI test; if UIA cannot see the Qt window it fails loudly
+with the blocker instead of silently passing.
+"""
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+EXE, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+OUT.mkdir(parents=True, exist_ok=True)
+result = {"steps": {}}
+
+
+def shot(name):
+    try:
+        from PIL import ImageGrab
+        ImageGrab.grab().save(OUT / f"{name}.png")
+    except Exception as exc:
+        print(f"screenshot {name} failed: {exc}")
+
+
+def fail(step, msg):
+    result["steps"][step] = f"FAIL: {msg}"
+    (OUT / "result.json").write_text(json.dumps(result, indent=2))
+    print(f"FAIL {step}: {msg}")
+    for log in Path.home().glob("Documents/rea-video-breakdowns/*/run.log"):
+        print("\n".join(log.read_text(errors="replace").splitlines()[-50:]))
+    sys.exit(1)
+
+
+def main():
+    from pywinauto import Application
+    # generated 5s test video
+    video = OUT / "ui-test.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi",
+                    "-i", "testsrc=duration=5:size=320x240:rate=24",
+                    "-pix_fmt", "yuv420p", str(video)],
+                   check=True, capture_output=True)
+    app = Application(backend="uia").start(str(EXE))
+    try:
+        win = app.window(title_re=".*rea-video Studio.*")
+        win.wait("visible", timeout=60)
+    except Exception as exc:
+        shot("01-launch-failed")
+        fail("launch", f"main window not visible via UIA: {exc}")
+    result["steps"]["launch"] = "PASS"
+    shot("01-main-window")
+    time.sleep(2)
+    # New Breakdown nav
+    try:
+        win.child_window(title="New Breakdown", control_type="Button").click_input()
+        result["steps"]["nav_new_breakdown"] = "PASS"
+    except Exception as exc:
+        shot("02-nav-failed"); fail("nav", str(exc))
+    shot("02-new-breakdown")
+    # Browse -> file dialog -> type path
+    try:
+        win.child_window(title="Browse…", control_type="Button").click_input()
+        time.sleep(2)
+        dlg = app.window(title_re=".*Choose a video.*")
+        dlg.wait("visible", timeout=30)
+        dlg.child_window(control_type="Edit").set_text(str(video))
+        dlg.child_window(title="Open", control_type="Button").click_input()
+        result["steps"]["file_dialog"] = "PASS"
+    except Exception as exc:
+        shot("03-file-dialog-failed"); fail("file_dialog", str(exc))
+    shot("03-video-selected")
+    # Run breakdown
+    try:
+        win.child_window(title="Run breakdown", control_type="Button").click_input()
+        result["steps"]["run_clicked"] = "PASS"
+    except Exception as exc:
+        shot("04-run-failed"); fail("run", str(exc))
+    deadline = time.time() + 600
+    found = None
+    while time.time() < deadline:
+        for bd in Path.home().glob(
+                "Documents/rea-video-breakdowns/*/breakdown.json"):
+            if (bd.parent / "report.html").exists():
+                found = bd.parent
+                break
+        if found:
+            break
+        time.sleep(5)
+    shot("04-after-run")
+    if not found:
+        fail("breakdown_output", "breakdown.json/report.html not produced in 600s")
+    result["steps"]["breakdown_output"] = f"PASS {found}"
+    log = found / "run.log"
+    if log.exists():
+        (OUT / "run.log").write_text(log.read_text(errors="replace"))
+    (OUT / "result.json").write_text(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2))
+    app.kill()
+
+
+if __name__ == "__main__":
+    main()

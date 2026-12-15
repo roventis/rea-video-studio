@@ -1,0 +1,13 @@
+--- a/rea_video/stems.py
++++ b/rea_video/stems.py
+@@
+-        return ort.InferenceSession(str(ensure_model()), sess_options=so, providers=["CPUExecutionProvider"])
++        providers = os.environ.get(
++            "REA_VIDEO_ORT_PROVIDERS", "CPUExecutionProvider").split(",")
++        session = ort.InferenceSession(str(ensure_model()), sess_options=so,
++                                       providers=providers)
++        LOG.info("onnxruntime providers: %s", session.get_providers())
++        return session
+# Same change in effects.py:97 and drive.py:232. Requires the
+# onnxruntime-gpu / DirectML build to actually offer GPU providers;
+# unknown providers must fall back to CPU with a warning, never crash.

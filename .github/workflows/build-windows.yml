@@ -38,8 +38,6 @@ jobs:
   build:
     needs: integration
     runs-on: windows-latest
-    permissions:
-      contents: write   # only to create the GitHub Release on tag builds
     steps:
       - uses: actions/checkout@v4.2.2
         with:
@@ -98,23 +96,88 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
-      - name: Release notes from CHANGELOG
+      - name: Signing (disabled until secrets configured)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
+        env:
+          SIGNING_ENABLED: ${{ secrets.SIGNING_ENABLED }}
         run: |
-          $base = ($env:VERSION -split '-')[0]
+          if ($env:SIGNING_ENABLED -eq "true") {
+            throw "Signing enabled but no provider wired yet - see docs/signing.md"
+          }
+          Write-Host "Signing disabled: binaries remain unsigned (disclosed in release notes)."
+
+  verify:
+    # Step 1+2: packaged-exe GUI run + Windows verification tests.
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: rea-video-studio-windows
+          path: dist
+      - name: Install test deps
+        shell: pwsh
+        run: |
+          py -3.11 -m venv .venv-verify
+          .\.venv-verify\Scripts\python -m pip install -r requirements.txt pytest pywinauto psutil pillow
+      - name: Windows verification tests (priority/memory/threads/etc.)
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:PYTHONPATH = "src"
+          .\.venv-verify\Scripts\python -m pytest -q tests -m windows -s
+      - name: Packaged exe GUI run (pywinauto)
+        shell: pwsh
+        run: .\.venv-verify\Scripts\python tools\windows_ui_test.py dist\rea-video-studio.exe ui-artifacts
+      - name: Upload UI screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: windows-ui-verification
+          path: ui-artifacts
+          if-no-files-found: warn
+      - name: Job summary
+        if: always()
+        shell: pwsh
+        run: |
+          "## Verification" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          "See docs/verification-matrix.md; UI artifacts: windows-ui-verification" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+
+  release:
+    needs: [integration, build, verify]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: rea-video-studio-windows
+          path: dist
+      - name: Release notes from CHANGELOG
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}" -replace '^v',''
+          $base = ($tag -split '-')[0]
           $text = Get-Content CHANGELOG.md -Raw
           $pattern = "(?ms)^## \[$([regex]::Escape($base))\].*?(?=^## \[|\z)"
           $m = [regex]::Match($text, $pattern)
           if (-not $m.Success) { throw "No CHANGELOG section for $base" }
           $notes = $m.Value.Trim() + "`n`n---`n" +
-            "Portable exe and installer are unsigned; Windows SmartScreen may warn on first launch. " +
-            "Verify downloads against SHA256SUMS.txt. No Python, WebView2, or Visual C++ Redistributable required."
+            "Portable exe and installer are unsigned; Windows SmartScreen may warn on first launch " +
+            "(More info -> Run anyway). Verify downloads against SHA256SUMS.txt. " +
+            "No Python, WebView2, or Visual C++ Redistributable required."
           $notes | Set-Content release-notes.md
-          Get-Content release-notes.md
-
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2.3.2
         with:
           name: rea-video Studio ${{ github.ref_name }}

@@ -4,6 +4,21 @@ All notable changes to rea-video Studio are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-15
+
+### Added
+- Windows verification gate: packaged-exe GUI run via pywinauto
+  (launch, New Breakdown, file dialog, Run, report check, screenshots)
+  plus Windows tests for priority class, memory cap, thread env,
+  keep-intermediates and diagnostics key-leak. Release job now depends
+  on integration + build + verify.
+- docs/verification-matrix.md, docs/upstream/gpu-findings.md
+  (GPU unavailable: upstream hardcodes CPUExecutionProvider; proposed
+  upstream patch included, not applied), docs/signing.md.
+- Upstream rea-video pinned to commit c0270c4 in requirements.txt.
+- Signing step in workflow, disabled until secrets are configured;
+  binaries remain unsigned and disclosed as such.
+
 ## [0.2.0] - 2026-12-15
 
 ### Fixed

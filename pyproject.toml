@@ -1,6 +1,6 @@
 [project]
 name = "rea-video-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Native Windows desktop studio for the rea-video breakdown engine. No WebView2."
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
@@ -9,4 +9,4 @@ dependencies = ["PySide6-Essentials>=6.6", "keyring>=24"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-markers = ["integration: end-to-end engine self-check (CI/Windows)"]
+markers = ["integration: end-to-end engine self-check (CI/Windows)", "windows: Windows-runner verification"]
