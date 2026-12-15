@@ -106,11 +106,7 @@ def main():
     # Run breakdown
     try:
         btn = win.child_window(title_re="Run breakdown.*", control_type="Button")
-        btn.scroll_into_view() if hasattr(btn, "scroll_into_view") else None
-        try:
-            btn.invoke()  # UIA Invoke: works even below the fold
-        except Exception:
-            btn.click_input()
+        btn.wrapper_object().invoke()  # UIA Invoke: works below the fold
         result["steps"]["run_clicked"] = "PASS"
     except Exception as exc:
         shot("04-run-failed"); fail("run", str(exc))
