@@ -1,6 +1,6 @@
 # rea-video Studio — Full Report (A to Z)
 
-Version covered: **v0.4.0** (2026-12-17) · Repo: https://github.com/roventis/rea-video-studio (private)
+Version covered: **v0.4.0** (2026-12-17) · Repo: https://github.com/roventis/rea-video-studio (public since 2026-12-17, owner decision)
 Release: https://github.com/roventis/rea-video-studio/releases/tag/v0.4.0
 
 ## 1. What it is
@@ -161,7 +161,7 @@ verification matrix, GPU findings, signing, screenshots.
   .ico 16-256, mono variants, tray variant; docs/brand.md with WCAG AA
   contrast table (light tokens darkened to pass AA).
 - PySide6 build remains in the release during transition.
-- Still unsigned, repo private, no speed/GPU claims. DPI 125/150/200%
+- Still unsigned, repo public since 2026-12-17, no speed/GPU claims. DPI 125/150/200%
   and first launch on the owner's PC remain owner-side checks.
   WebView2 Runtime is required by the Tauri build (preinstalled on
   Windows 11 / current Windows 10; installer can fetch it if missing).

@@ -35,6 +35,6 @@ Mark/wordmark on light+dark, mark at 16/32/256px, tray at 16px shown to
 owner; components/pages beyond the initial scaffold wait for owner OK.
 
 ## Constraints
-Repo stays private · unsigned + disclosed · no speed/GPU/signing claims
+Repo made public 2026-12-17 (owner decision) · unsigned + disclosed · no speed/GPU/signing claims
 · API keys only in Windows Credential Manager via Rust keyring, never
 shown/logged · DPI 125/150/200% + first launch = owner-side checks.
