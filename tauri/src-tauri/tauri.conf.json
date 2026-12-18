@@ -16,7 +16,10 @@
         "minWidth": 1000,
         "minHeight": 680
       }
-    ]
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"
+    }
   },
   "bundle": {
     "active": true,

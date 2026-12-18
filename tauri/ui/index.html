@@ -1,110 +1,144 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<title>rea-video Studio</title>
-<style>
-:root{--bg:#0a0d17;--bg2:#0e1220;--surface:#141927;--surface2:#1c2236;--surface3:#252c44;
---border:#262e47;--border2:#39436a;--text:#f2efe6;--muted:#a3a8bd;--accent:#ff6b3d;--accent2:#ffb03a;
---filmed:#5fbf7a;--ai:#a98bff;--coded:#5ab4e6;--uncertain:#e3a33b;--danger:#ef5a4f}
-*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI Variable","Segoe UI",sans-serif;
-background:linear-gradient(180deg,var(--bg2),var(--bg));color:var(--text);display:flex;height:100vh}
-nav{width:208px;padding:24px 16px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
-nav img{width:64px;height:64px;margin:0 auto}nav .brand{text-align:center;letter-spacing:2px;font-size:11px;color:var(--muted);margin-bottom:24px}
-nav button{background:none;border:1px solid transparent;color:var(--muted);padding:13px;border-radius:12px;
-font-size:14px;font-weight:600;cursor:pointer;text-align:left}
-nav button:hover{background:var(--surface2);color:var(--text)}
-nav button.on{background:#2a1c22;border-color:var(--accent);color:var(--text)}
-main{flex:1;padding:36px 44px;overflow:auto}
-.eyebrow{letter-spacing:2px;font-size:11px;color:var(--muted)}
-h1{font-size:34px;margin:6px 0 8px}.sub{color:var(--muted);margin-bottom:28px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:16px}
-.card:hover{border-color:var(--border2)}
-.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1005;border:none;
-padding:13px 26px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer}
-.primary:disabled{background:var(--surface2);color:var(--muted);cursor:default}
-.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);
-padding:11px 20px;border-radius:10px;font-weight:600;cursor:pointer}
-.drop{border:2px dashed var(--border2);border-radius:16px;padding:56px;text-align:center;color:var(--muted)}
-.drop.over{border-color:var(--accent);background:#2a1c22;color:var(--text)}
-input,select{background:var(--surface);border:1px solid var(--border);border-radius:10px;
-color:var(--text);padding:10px 14px;font-size:14px;width:100%}
-input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
-label{display:block;margin:16px 0 6px;font-weight:600}small{color:var(--muted)}
-pre{background:#070a12;border:1px solid var(--border);border-radius:10px;padding:14px;
-font-family:Consolas,monospace;font-size:12px;max-height:300px;overflow:auto;white-space:pre-wrap}
-.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
-.pass{background:#17301f;color:var(--filmed)}.fail{background:#3a1a17;color:var(--danger)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.page{display:none}.page.on{display:block}
-progress{width:100%;height:10px;accent-color:var(--accent)}
-</style></head><body>
-<nav>
+<html lang="en"><head><meta charset="utf-8"><title>rea-video Studio</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="styles.css"></head>
+<body>
+<nav aria-label="Main">
 <img src="logo.png" alt="rea-video Studio logo">
 <div class="brand">REA-VIDEO<br>STUDIO</div>
 <button data-p="home" class="on">Home</button>
 <button data-p="new">New Breakdown</button>
 <button data-p="library">Library</button>
 <button data-p="settings">Settings</button>
+<button data-p="diagnostics">Diagnostics</button>
+<button data-p="about">About</button>
+<div style="flex:1"></div>
+<button id="themeBtn" aria-label="Toggle theme">Theme: Auto</button>
 </nav>
-<main>
+<main id="main">
 <section id="home" class="page on">
 <div class="eyebrow">FILM-LAB SUITE</div><h1>Recent breakdowns</h1>
-<p class="sub">Drop a video anywhere, or start a new breakdown. Every shot classified: filmed, AI, coded, uncertain.</p>
-<button class="primary" onclick="show('new')">New breakdown</button>
-<div id="homeGrid" class="grid" style="margin-top:28px"></div>
+<p class="sub">Every shot classified: filmed, AI, coded, uncertain.</p>
+<button class="btn primary" data-go="new">New breakdown</button>
+<div id="homeGrid" class="grid" style="margin-top:28px" aria-live="polite"></div>
 </section>
+
 <section id="new" class="page">
 <div class="eyebrow">NEW BREAKDOWN</div><h1>Break down a video</h1>
 <p class="sub">Accepted formats: mp4, mov, mkv, webm.</p>
-<div class="drop" id="drop">Drop a video here, or paste its full path below</div>
-<label>Video path</label><input id="video" placeholder="C:\Videos\reference.mp4">
-<label>Report language</label>
+<div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a video file">
+Drop a video here, or click to browse</div>
+<label for="video">Video path</label>
+<div class="row"><input id="video" class="truncate" placeholder="C:\Videos\reference.mp4" style="flex:1">
+<button class="btn" id="browse">Browse</button></div>
+<label for="lang">Report language</label>
 <select id="lang"><option value="en">English</option><option value="zh">Chinese</option></select>
-<label><input type="checkbox" id="vlm" style="width:auto"> Use vision model (needs API key in Settings)</label>
-<div id="checks" style="margin:18px 0"></div>
-<button class="primary" id="run">Run breakdown</button>
-<button class="ghost" onclick="preflight()">Check setup</button>
-<div id="running" style="display:none;margin-top:24px">
-<progress></progress><pre id="log"></pre></div>
+<label for="preset">Performance preset</label>
+<select id="preset"><option>Balanced</option><option>Fast</option><option>Low resource</option></select>
+<label><input type="checkbox" id="vlm" style="width:auto"> Use vision model (API key in Settings)</label>
+<details class="card"><summary><strong>Advanced options</strong></summary>
+<label><input type="checkbox" id="noStems" style="width:auto"> Skip audio stems</label>
+<label><input type="checkbox" id="noPackaging" style="width:auto"> Skip packaging layer</label>
+</details>
+<div id="checks" aria-live="polite"></div>
+<details class="card"><summary><strong>Dry run command</strong></summary>
+<pre id="dryCmd"></pre><button class="btn" id="copyCmd">Copy command</button></details>
+<div class="anchored row">
+<button class="btn primary" id="run">Run breakdown</button>
+<button class="btn" id="checkBtn">Check setup</button>
+</div>
 </section>
+
+<section id="running" class="page">
+<div class="eyebrow">RUNNING</div><h1 id="runTitle">Breaking down…</h1>
+<div class="stepper" id="stepper">
+<span class="step on">Preflight</span><span class="step">Decompose</span>
+<span class="step">Classify</span><span class="step">Report</span></div>
+<progress id="prog" aria-label="Progress"></progress>
+<details class="card" open><summary><strong>Live log</strong></summary><pre id="log"></pre></details>
+<div class="row"><button class="btn" id="cancel">Cancel</button>
+<span id="runState" aria-live="polite"></span></div>
+</section>
+
+<section id="result" class="page">
+<div class="eyebrow">RESULT</div><h1 id="resTitle">Breakdown</h1>
+<p class="sub" id="resMeta"></p>
+<div class="timeline" id="timeline" role="img" aria-label="Shot timeline by classification"></div>
+<div class="row" style="margin:10px 0">
+<span class="badge filmed">Filmed</span><span class="badge ai">AI-generated</span>
+<span class="badge coded">Coded</span><span class="badge uncertain">Uncertain</span></div>
+<div class="filmstrip" id="filmstrip"></div>
+<div class="tabs" role="tablist">
+<button class="on" data-tab="report">Report</button>
+<button data-tab="videomd">VIDEO.md</button>
+<button data-tab="packaging">Packaging / SFX / Stems</button></div>
+<pre id="tabBody"></pre>
+<div class="row">
+<button class="btn primary" id="openReport">Open HTML report</button>
+<button class="btn" id="openFolder">Open folder</button>
+</div>
+</section>
+
 <section id="library" class="page">
 <div class="eyebrow">LIBRARY</div><h1>All breakdowns</h1>
-<p class="sub">Stored in Documents\rea-video-breakdowns.</p>
-<div id="libGrid" class="grid"></div>
+<div class="row"><input id="search" placeholder="Search breakdowns" style="flex:1" aria-label="Search">
+<select id="sort" style="width:auto" aria-label="Sort"><option value="name">Sort: Name</option>
+<option value="shots">Sort: Shots</option></select></div>
+<div id="libGrid" class="grid" style="margin-top:20px"></div>
 </section>
+
 <section id="settings" class="page">
 <div class="eyebrow">SETTINGS</div><h1>Settings</h1>
 <div class="card"><h3>Vision model API key</h3>
-<p><small>Stored in Windows Credential Manager. The value is never displayed or logged.</small></p>
-<label>Gemini API key</label><input id="key" type="password" autocomplete="off">
-<p id="keyState"><small></small></p>
-<button class="primary" onclick="saveKey()">Save key</button></div>
-<div class="card"><h3>About</h3><p><small>rea-video Studio 0.5.0 · Rust + WebView2 shell ·
-rea-video engine (Apache-2.0, JuneYaooo) · unsigned build</small></p></div>
+<p><small>Stored in Windows Credential Manager. Never displayed or logged.</small></p>
+<label for="key">Gemini API key</label><input id="key" type="password" autocomplete="off">
+<p id="keyState"><small>Not set</small></p>
+<button class="btn primary" id="saveKey">Save key</button></div>
+<div class="card"><h3>Preferences</h3>
+<label for="themeSel">Theme</label>
+<select id="themeSel"><option value="auto">Auto (OS)</option><option value="dark">Dark</option>
+<option value="light">Light</option></select></div>
+</section>
+
+<section id="diagnostics" class="page">
+<div class="eyebrow">DIAGNOSTICS</div><h1>Diagnostics &amp; self-check</h1>
+<div id="diagBody"></div>
+<div class="row"><button class="btn primary" id="diagBtn">Run checks</button>
+<button class="btn" id="copyDiag">Copy report</button></div>
+</section>
+
+<section id="about" class="page">
+<div class="eyebrow">ABOUT</div><h1>rea-video Studio 0.5.0</h1>
+<div class="card"><p>Shot-by-shot video breakdown: filmed / AI / coded / uncertain,
+storyboard, timeline, HTML report and VIDEO.md remake plan.</p>
+<p><small>Engine: rea-video by JuneYaooo, Apache-2.0 (see NOTICE/LICENSE in repo).
+Shell: Rust + WebView2 (Tauri 2). This build is <strong>unsigned</strong> —
+Windows SmartScreen may warn on first launch (More info, then Run anyway).</small></p>
+<button class="btn" data-go="diagnostics">Run self-check</button></div>
+</section>
+
+<section id="gallery" class="page">
+<div class="eyebrow">COMPONENT GALLERY</div><h1>Components</h1>
+<div class="card"><div class="row">
+<button class="btn primary">Primary</button><button class="btn">Secondary</button>
+<button class="btn ghost">Ghost</button><button class="btn danger">Danger</button>
+<button class="btn" disabled>Disabled</button></div>
+<p><span class="badge pass">PASS</span> <span class="badge warn">WARN</span>
+<span class="badge fail">FAIL</span> <span class="badge filmed">Filmed</span>
+<span class="badge ai">AI</span> <span class="badge coded">Coded</span>
+<span class="badge uncertain">Uncertain</span></p>
+<progress value="60" max="100"></progress></div>
 </section>
 </main>
-<script>
-const invoke = window.__TAURI__.core.invoke;
-const listen = window.__TAURI__.event.listen;
-function show(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===p));
-document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
-if(p==='home'||p==='library')loadLib();}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
-async function loadLib(){try{const items=await invoke('list_library');
-const html=items.length?items.map(i=>`<div class="card"><h3>${i.name}</h3>
-<p><small>${i.shots} shots · ${i.verdict||''}</small></p>
-<button class="ghost" onclick="invoke('open_path',{path:'${i.path.replace(/\\/g,'\\\\')}'})">Open folder</button></div>`).join('')
-:'<div class="card"><h3>No breakdowns yet</h3><p><small>Your first one will appear here.</small></p></div>';
-homeGrid.innerHTML=html;libGrid.innerHTML=html;}catch(e){}}
-async function preflight(){const c=await invoke('preflight');
-checks.innerHTML=c.map(x=>`<p><span class="badge ${x.ok?'pass':'fail'}">${x.ok?'PASS':'FAIL'}</span> ${x.name} <small>${x.detail}</small></p>`).join('');}
-listen('engine-log',e=>{log.textContent+=e.payload+'\n';log.scrollTop=log.scrollHeight;});
-run.onclick=async()=>{running.style.display='block';log.textContent='';run.disabled=true;
-try{const out=await invoke('run_breakdown',{video:video.value,lang:lang.value,vlm:vlm.checked});
-log.textContent+='\nDone: '+out+'\n';show('library');}
-catch(e){log.textContent+='\nFailed: '+e+'\n';}run.disabled=false;};
-async function saveKey(){await invoke('save_api_key',{provider:'gemini',key:key.value});
-key.value='';keyState.innerHTML='<small>Saved in Windows Credential Manager.</small>';}
-invoke('has_api_key',{provider:'gemini'}).then(h=>{
-if(h)keyState.innerHTML='<small>A key is already stored in Windows Credential Manager.</small>';});
-loadLib();
-</script></body></html>
+
+<div class="modal" id="wizard" role="dialog" aria-modal="true" aria-label="First run setup">
+<div class="box"><div class="eyebrow">FIRST RUN · STEP 1 OF 1</div>
+<h2>Welcome to rea-video Studio</h2>
+<p>Two things help: <strong>ffmpeg</strong> installed (the app checks for it),
+and audio models that download on first use. This build is unsigned, so
+SmartScreen may ask: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+<div id="wizChecks"></div>
+<div class="row"><button class="btn primary" id="wizDone">Done</button>
+<button class="btn ghost" id="wizSkip">Skip for now</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>

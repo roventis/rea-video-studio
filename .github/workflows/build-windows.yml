@@ -209,6 +209,10 @@ jobs:
         run: |
           rustup update stable
           cargo install tauri-cli --version "^2" --locked
+      - name: Rust unit tests (keyring)
+        shell: pwsh
+        working-directory: tauri/src-tauri
+        run: cargo test
       - name: Build Tauri app (WebView2)
         shell: pwsh
         working-directory: tauri

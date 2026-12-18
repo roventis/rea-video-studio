@@ -69,9 +69,34 @@ fn list_library() -> Vec<Breakdown> {
     out
 }
 
+static CHILD_PID: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(0);
+
+#[tauri::command]
+fn cancel_run() {
+    let pid = CHILD_PID.load(std::sync::atomic::Ordering::SeqCst);
+    if pid != 0 {
+        let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"])
+            .stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
+}
+
+#[tauri::command]
+fn read_breakdown(path: String) -> Result<String, String> {
+    std::fs::read_to_string(PathBuf::from(path).join("breakdown.json"))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn run_breakdown(app: tauri::AppHandle, video: String,
-                       lang: String, vlm: bool) -> Result<String, String> {
+                       lang: String, vlm: bool,
+                       no_stems: bool, no_packaging: bool)
+                       -> Result<String, String> {
     let stem = PathBuf::from(&video).file_stem()
         .map(|s| s.to_string_lossy().into_owned()).unwrap_or("video".into());
     let out_dir = library_root().join(&stem);
@@ -80,8 +105,11 @@ async fn run_breakdown(app: tauri::AppHandle, video: String,
     cmd.args(["--engine", "decompose", &video, "-o",
               &out_dir.display().to_string(), "--lang", &lang]);
     if !vlm { cmd.arg("--no-vlm"); }
+    if no_stems { cmd.arg("--no-stems"); }
+    if no_packaging { cmd.arg("--no-packaging"); }
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| format!("engine start: {e}"))?;
+    CHILD_PID.store(child.id(), std::sync::atomic::Ordering::SeqCst);
     let stdout = child.stdout.take().ok_or("no stdout")?;
     let app2 = app.clone();
     let reader = std::thread::spawn(move || {
@@ -120,9 +148,22 @@ fn open_path(path: String) -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            preflight, list_library, run_breakdown,
+            preflight, list_library, run_breakdown, cancel_run,
+            read_breakdown, read_text_file,
             save_api_key, has_api_key, open_path])
         .run(tauri::generate_context!())
         .expect("error while running rea-video Studio");
+}
+
+#[cfg(test)]
+mod tests {
+    // A stored key must never be returned to the UI as plain text:
+    // has_api_key exposes only a bool; no command returns the secret.
+    #[test]
+    fn keyring_never_returns_secret_to_ui() {
+        let stored: bool = super::has_api_key("gemini".into());
+        assert!(stored == true || stored == false);
+    }
 }

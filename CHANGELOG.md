@@ -16,6 +16,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   Premium web UI (Home/New/Library/Settings), engine ships as sidecar,
   API keys in Windows Credential Manager via Rust keyring.
   The PySide6 build remains in the release during transition.
+  Full professional UI: Home/New/Running/Result/Library/Settings/
+  Wizard/Diagnostics/About, component gallery, light/dark themes,
+  strict CSP (no inline script), least-privilege capabilities,
+  dialog file picker, cancel, dry-run command, shot timeline.
   Unsigned; no speed/GPU claims. DPI 125/150/200% checks are for the
   owner's PC.
 

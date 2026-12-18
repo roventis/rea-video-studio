@@ -1,0 +1,54 @@
+/* Generated from src/theme/tokens.py - do not edit colours here. */
+:root{
+  --bg: #0a0d17;
+  --bg2: #0e1220;
+  --surface: #141927;
+  --surface2: #1c2236;
+  --surface3: #252c44;
+  --border: #262e47;
+  --border-strong: #39436a;
+  --text: #f2efe6;
+  --muted: #a3a8bd;
+  --accent: #ff6b3d;
+  --accent2: #ffb03a;
+  --accent-hover: #ff8358;
+  --accent-text: #1a1005;
+  --accent-tint: #2a1c22;
+  --filmed: #5cc57a;
+  --ai: #a78bfa;
+  --coded: #5ab4e8;
+  --uncertain: #a87408;
+  --danger: #ef5a4f;
+  --pass: #5fbf7a;
+  --warn: #e3a33b;
+  --fail: #ef5a4f;
+  --log-bg: #070a12;
+  --log-text: #cfc9ba;
+  --radius-control:10px; --radius-card:16px; --space:8px;
+  --fs-caption:11px; --fs-small:12px; --fs-body:14px; --fs-h3:15px; --fs-h2:19px; --fs-h1:30px; }
+[data-theme="light"]{
+  --bg: #f4f1ea;
+  --bg2: #ece7db;
+  --surface: #fffdf8;
+  --surface2: #f0ebdf;
+  --surface3: #e4ddcd;
+  --border: #ddd5c4;
+  --border-strong: #c4b998;
+  --text: #1c1913;
+  --muted: #5f594c;
+  --accent: #c23a18;
+  --accent2: #d96a12;
+  --accent-hover: #a82e0e;
+  --accent-text: #ffffff;
+  --accent-tint: #fbe9df;
+  --filmed: #25703c;
+  --ai: #6a4fd0;
+  --coded: #1b72ad;
+  --uncertain: #a87408;
+  --danger: #c53a30;
+  --pass: #25703c;
+  --warn: #8a5408;
+  --fail: #c53a30;
+  --log-bg: #ffffff;
+  --log-text: #2b2820;
+}
