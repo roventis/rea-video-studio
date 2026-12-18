@@ -27,9 +27,9 @@ DARK = {
     "accent_hover": "#ff8358",
     "accent_text": "#1a1005",  # dark on bright gradient
     "accent_tint": "#2a1c22",  # nav checked wash
-    "filmed": "#5fbf7a",
-    "ai": "#a98bff",
-    "coded": "#5ab4e6",
+    "filmed": "#5cc57a",
+    "ai": "#a78bfa",
+    "coded": "#5ab4e8",
     "uncertain": "#a87408",  # = logo uncertain (brand.md)
     "danger": "#ef5a4f",
     "pass": "#5fbf7a", "warn": "#e3a33b", "fail": "#ef5a4f",

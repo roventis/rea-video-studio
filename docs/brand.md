@@ -34,9 +34,9 @@ muted #a3a8bd; light bg #f4f1ea, accent #c23a18.
 ## Block colour mapping (semantic, not decorative)
 | Colour | Hex | Classification |
 |---|---|---|
-| Green | #5fbf7a | Filmed |
-| Violet | #a98bff | AI-generated |
-| Blue | #5ab4e6 | Coded |
+| Green | #5cc57a | Filmed |
+| Violet | #a78bfa | AI-generated |
+| Blue | #5ab4e8 | Coded |
 | Bronze | #a87408 | Uncertain |
 Frame gradient safelight orange #ff6b3d -> amber #ffb03a is brand accent.
 Uncertain decision (option b, unified): logo and tokens.py both use
@@ -48,3 +48,7 @@ light — uncertain is used as badge/label, never body copy).
 No single yellow/amber can pass 4.5:1 on both backgrounds
 (max achievable minimum ratio is ~4.1:1).
 Tray variant: plain triangle + thick frame (simplified mark).
+
+Canonical mark: owner-supplied SVG geometry in src/assets/logo-mark.svg
+(2026-12-17); wordmark/mono/tray SVGs alongside. PNG/ICO regenerated
+from the same geometry; dark semantic tokens match the SVG hex values.
