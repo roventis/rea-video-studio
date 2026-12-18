@@ -30,3 +30,18 @@ muted #a3a8bd; light bg #f4f1ea, accent #c23a18.
 | uncertain on bg | 8.84 | 5.9* | pass |
 | danger on bg | 5.77 | 4.63 | pass |
 *after 2026-12-17 token darkening for AA (filmed #25703c, uncertain #8a5408).
+
+## Block colour mapping (semantic, not decorative)
+| Colour | Hex | Classification |
+|---|---|---|
+| Green | #5fbf7a | Filmed |
+| Violet | #a98bff | AI-generated |
+| Blue | #5ab4e6 | Coded |
+| Yellow | #ffd43b | Uncertain |
+Frame gradient safelight orange #ff6b3d -> amber #ffb03a is brand accent.
+Uncertain was amber #e3a33b, which clashed with the orange frame
+(adjacent hues, similar lightness); changed to yellow #ffd43b in the
+logo. UI uncertain token remains #e3a33b dark / #8a5408 light for text
+contrast; logo yellow is for the mark only.
+Tray variant: 4 blocks, thicker frame stroke, legible at 16px (100%)
+and 20px (125%).

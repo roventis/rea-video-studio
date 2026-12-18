@@ -5,7 +5,10 @@ from PIL import Image, ImageDraw
 
 A = Path("src/assets"); A.mkdir(parents=True, exist_ok=True)
 ORANGE, AMBER = (255, 107, 61), (255, 176, 58)
-BLOCKS = [(255, 107, 61), (95, 191, 122), (169, 139, 255), (90, 180, 230)]
+# Semantic block colours (classification mapping in docs/brand.md):
+# filmed green, AI violet, coded blue, uncertain yellow (was amber
+# #e3a33b - clashed with safelight orange frame; changed to #ffd43b)
+BLOCKS = [(95, 191, 122), (169, 139, 255), (90, 180, 230), (255, 212, 59)]
 
 
 def lerp(a, b, t):
@@ -26,7 +29,7 @@ def mark(size=1024, mono=None, tray=False):
     S = size * 4  # supersample
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    m = int(S * 0.06); r = int(S * 0.22); w = int(S * (0.085 if tray else 0.065))
+    m = int(S * 0.06); r = int(S * 0.22); w = int(S * (0.11 if tray else 0.065))
     if mono:
         d.rounded_rectangle([m, m, S - m, S - m], r, outline=mono + (255,), width=w)
     else:
@@ -35,23 +38,31 @@ def mark(size=1024, mono=None, tray=False):
             [m, m, S - m, S - m], r, outline=255, width=w)
         img.paste(gradient(S), (0, 0), mask)
         d = ImageDraw.Draw(img)
-    # play triangle from blocks: columns with shrinking height
-    cols = 2 if tray else 4
-    x0, x1 = S * 0.34, S * 0.72
-    cy = S / 2; half = S * 0.24
-    bw = (x1 - x0) / cols; gap = bw * 0.22
-    for i in range(cols):
-        t = i / cols
-        h = half * (1 - t * 0.78)
-        rows = 1 if tray else max(1, round(4 * (1 - t * 0.7)))
-        bh = (2 * h) / rows
-        for j in range(rows):
-            y0 = cy - h + j * bh
-            col = mono if mono else BLOCKS[(i + j) % len(BLOCKS)]
-            d.rounded_rectangle(
-                [x0 + i * bw + gap / 2, y0 + gap / 2,
-                 x0 + (i + 1) * bw - gap / 2, y0 + bh - gap / 2],
-                radius=int(bw * 0.18), fill=col + (255,))
+    # Play triangle silhouette from discrete blocks: a grid clipped to
+    # a triangle (wide at left, point at right) so it reads as "play".
+    if tray:
+        # 4 blocks, thick frame: 2 tall left, 1 mid, 1 point
+        cells = [(0, 0), (0, 1), (1, 0), (2, 0)]
+        gx, gy, gw, gh = S*0.30, S*0.28, S*0.46, S*0.44
+        cw, ch = gw/3, gh/2
+        for i, (cx, cy_) in enumerate(cells):
+            y = gy + (cy_ * ch if cx == 0 else gh/2 - ch/2)
+            d.rounded_rectangle([gx+cx*cw+4, y+4, gx+(cx+1)*cw-4, y+ch-4],
+                radius=int(cw*0.16), fill=(mono or BLOCKS[i % 4]) + (255,))
+    else:
+        cols, rows = 5, 5
+        gx, gy, gw, gh = S*0.31, S*0.27, S*0.44, S*0.46
+        cw, ch = gw/cols, gh/rows; gap = cw*0.16; n = 0
+        for cx in range(cols):
+            # triangle: allowed half-height shrinks toward the point
+            half = (rows/2) * (1 - cx/cols) + 0.5
+            for ry in range(rows):
+                if abs(ry - (rows-1)/2) < half:
+                    col = mono or BLOCKS[n % 4]; n += 1
+                    d.rounded_rectangle(
+                        [gx+cx*cw+gap/2, gy+ry*ch+gap/2,
+                         gx+(cx+1)*cw-gap/2, gy+(ry+1)*ch-gap/2],
+                        radius=int(cw*0.18), fill=col + (255,))
     return img.resize((size, size), Image.LANCZOS)
 
 
