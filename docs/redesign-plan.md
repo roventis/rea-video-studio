@@ -1,59 +1,40 @@
-# v0.5.0 Redesign Plan — Professional UI + New Logo
+# v0.5.0 Plan — Tauri 2 (Rust + WebView2) + New Logo [REVISED]
 
-Status: AWAITING OWNER APPROVAL (no large changes until approved)
+Owner decision 2026-12-17: v0.5.0 UI is a **Tauri 2 shell (Rust +
+WebView2)**. The no-WebView2 rule no longer applies to this app.
+Python rea-video engine ships unchanged as sidecar.
 
-## Logo concept (chosen)
-**Play glyph built from discrete blocks, one per shot**, inside a rounded
-film-frame outline. Rationale:
-- Reads instantly as video (play) + breakdown (discrete blocks = shots).
-- The four blocks can carry the semantic classification colours in the
-  full-colour version (filmed green / AI violet / coded blue / uncertain
-  amber) with the safelight orange-to-amber gradient as the frame/lead
-  block — meaning, not decoration.
-- Geometric blocks stay legible at 16 px; aperture blades and film-strip
-  perforations turn to mush at tray size (rejected for that reason).
-- Not a generic AI/circuit/sparkle mark.
-Deliverables: logo-mark.svg, logo-wordmark.svg, mono light/dark variants,
-1024px PNG, multi-size .ico (16–256), 16px tray variant (simplified:
-frame + 2 blocks), docs/brand.md (clear-space = height of one block,
-min size 16px digital / 6mm print, palette from tokens.py, misuse rules,
-WCAG AA contrast table computed from token pairs).
+## Sidecar
+- Binary: `rea-engine-x86_64-pc-windows-msvc.exe` (Tauri target-triple
+  suffix), declared in tauri.conf.json `bundle.externalBin` as
+  `binaries/rea-engine`. CI `tauri` job stages it from the PyInstaller
+  build artifact and runs `cargo tauri build`; the existing release job
+  still builds/verifies the engine exe (integration+build+verify gate).
+- Rust spawns sidecar with `--engine decompose ...`, streams log lines
+  to the UI as events. No engine behaviour change.
 
-## Component list (shared, built before pages)
-Tokens (extend only: status badge colours, stepper states, drop-zone
-states) → buttons (primary/secondary/ghost/danger, all states) → cards →
-drop zone → stage stepper → status badges (PASS/FAIL/WARN) → filmstrip →
-shot timeline (colour-coded segments) → empty state → collapsible section
-→ monospace command block with copy → search/filter bar.
-Icons: stroke-based, drawn as inline SVG paths in code (no new dependency,
-no licence burden beyond our own NOTICE entry), 16/20/24px.
+## Transition
+- PySide6 build **stays in the v0.5.0 release** (exe + installer) during
+  transition; Tauri build ships alongside as its own artifact/installer.
+  No PySide6 pages are redesigned further. Removal is a later owner call.
 
-## Order of work (small commits)
-1. This plan (approval gate).
-2. Tokens extension + contrast table in docs/brand.md.
-3. Logo + icon set (.ico wired into PyInstaller --icon and Inno Setup).
-4. Shared components.
-5. Pages in brief order: Home → New Breakdown → Running → Result →
-   Library → Settings → Wizard → Diagnostics/Self-check.
-6. DPI/min-size/keyboard/truncation pass (1000x680 minimum, logical tab
-   order, Enter = primary action, ellipsis + tooltip for long paths).
-7. Before (v0.4.0, already captured) / after screenshots, light + dark,
-   every page, into docs/screenshots/.
-8. CHANGELOG v0.5.0 (visual changes only), version bump everywhere,
-   full CI gate (integration + build + verify GUI), release with
-   regenerated SHA256SUMS.txt.
+## WebView2 install mode
+| Mode | Installer size impact | Internet needed |
+|---|---|---|
+| downloadBootstrapper | ~0 (tiny bootstrapper downloaded at install) | Yes, if runtime missing |
+| **embedBootstrapper (chosen)** | ~+2 MB embedded bootstrapper | Yes, only if runtime missing; bootstrapper itself offline |
+| offlineInstaller | ~+130 MB full runtime | No |
+Chosen: embedBootstrapper — WebView2 Runtime is preinstalled on
+Windows 11 and current Windows 10, so most installs need no download;
+embedding avoids a fragile download-of-the-downloader while keeping the
+installer lean. Sizes are Tauri-documented approximations, not measured
+on this build yet.
 
-## Constraints carried through
-No WebView2/WebEngine/browser UI (CI bundle scan) · QSS + PySide6 only ·
-all colours/radii/spacing/type from tokens.py · accessible/object names
-preserved for tools/windows_ui_test.py (or test updated same commit) ·
-17 unit tests + 4-job gate green · Apache-2.0/NOTICE unchanged ·
-no speed/GPU/signing claims · no fake certificate · behaviour unchanged
-(engine, runner, preflight, settings, keyring, installer logic).
+## Logo checkpoint (gate)
+Mark/wordmark on light+dark, mark at 16/32/256px, tray at 16px shown to
+owner; components/pages beyond the initial scaffold wait for owner OK.
 
-## Known risks / honest limits
-- QSS has no real shadows/blur; elevation faked with borders + surface
-  steps (floating layers only get border emphasis).
-- DPI scaling verified by layout rules + CI screenshots at 100%;
-  125/150/200% cannot be rendered in CI — owner PC check still needed.
-- Enter-as-primary-action must not fire while typing in text fields.
+## Constraints
+Repo stays private · unsigned + disclosed · no speed/GPU/signing claims
+· API keys only in Windows Credential Manager via Rust keyring, never
+shown/logged · DPI 125/150/200% + first launch = owner-side checks.
