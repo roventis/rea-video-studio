@@ -147,3 +147,21 @@ Each release: `rea-video-studio.exe` (~157 MB portable),
 `.github/workflows/build-windows.yml` 4-job gate ·
 `installer/` Inno Setup · `docs/` architecture, user guide, bug report,
 verification matrix, GPU findings, signing, screenshots.
+
+## 12. v0.5.0 update (2026-12-17, owner decision)
+- **Rust + WebView2 (Tauri 2)** shell added in `tauri/`, reversing the
+  previous no-WebView2 rule for this app only, at the owner's explicit
+  instruction. Web UI (Home/New/Library/Settings) in the same ink-navy +
+  safelight-gradient design; Rust backend: preflight, run breakdown with
+  live log streaming, library scan, API keys in Windows Credential
+  Manager via Rust keyring (never displayed/logged).
+- Python rea-video engine ships unchanged as sidecar `rea-engine.exe`
+  (PyInstaller build, `--engine` mode). No behaviour change.
+- New logo: play glyph from discrete shot blocks in a film frame;
+  .ico 16-256, mono variants, tray variant; docs/brand.md with WCAG AA
+  contrast table (light tokens darkened to pass AA).
+- PySide6 build remains in the release during transition.
+- Still unsigned, repo private, no speed/GPU claims. DPI 125/150/200%
+  and first launch on the owner's PC remain owner-side checks.
+  WebView2 Runtime is required by the Tauri build (preinstalled on
+  Windows 11 / current Windows 10; installer can fetch it if missing).
