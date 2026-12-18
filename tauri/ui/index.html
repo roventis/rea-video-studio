@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>rea-video Studio</title>
+<style>
+:root{--bg:#0a0d17;--bg2:#0e1220;--surface:#141927;--surface2:#1c2236;--surface3:#252c44;
+--border:#262e47;--border2:#39436a;--text:#f2efe6;--muted:#a3a8bd;--accent:#ff6b3d;--accent2:#ffb03a;
+--filmed:#5fbf7a;--ai:#a98bff;--coded:#5ab4e6;--uncertain:#e3a33b;--danger:#ef5a4f}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI Variable","Segoe UI",sans-serif;
+background:linear-gradient(180deg,var(--bg2),var(--bg));color:var(--text);display:flex;height:100vh}
+nav{width:208px;padding:24px 16px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+nav img{width:64px;height:64px;margin:0 auto}nav .brand{text-align:center;letter-spacing:2px;font-size:11px;color:var(--muted);margin-bottom:24px}
+nav button{background:none;border:1px solid transparent;color:var(--muted);padding:13px;border-radius:12px;
+font-size:14px;font-weight:600;cursor:pointer;text-align:left}
+nav button:hover{background:var(--surface2);color:var(--text)}
+nav button.on{background:#2a1c22;border-color:var(--accent);color:var(--text)}
+main{flex:1;padding:36px 44px;overflow:auto}
+.eyebrow{letter-spacing:2px;font-size:11px;color:var(--muted)}
+h1{font-size:34px;margin:6px 0 8px}.sub{color:var(--muted);margin-bottom:28px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:16px}
+.card:hover{border-color:var(--border2)}
+.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1005;border:none;
+padding:13px 26px;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer}
+.primary:disabled{background:var(--surface2);color:var(--muted);cursor:default}
+.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);
+padding:11px 20px;border-radius:10px;font-weight:600;cursor:pointer}
+.drop{border:2px dashed var(--border2);border-radius:16px;padding:56px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent);background:#2a1c22;color:var(--text)}
+input,select{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+color:var(--text);padding:10px 14px;font-size:14px;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+label{display:block;margin:16px 0 6px;font-weight:600}small{color:var(--muted)}
+pre{background:#070a12;border:1px solid var(--border);border-radius:10px;padding:14px;
+font-family:Consolas,monospace;font-size:12px;max-height:300px;overflow:auto;white-space:pre-wrap}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
+.pass{background:#17301f;color:var(--filmed)}.fail{background:#3a1a17;color:var(--danger)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.page{display:none}.page.on{display:block}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+</style></head><body>
+<nav>
+<img src="logo.png" alt="rea-video Studio logo">
+<div class="brand">REA-VIDEO<br>STUDIO</div>
+<button data-p="home" class="on">Home</button>
+<button data-p="new">New Breakdown</button>
+<button data-p="library">Library</button>
+<button data-p="settings">Settings</button>
+</nav>
+<main>
+<section id="home" class="page on">
+<div class="eyebrow">FILM-LAB SUITE</div><h1>Recent breakdowns</h1>
+<p class="sub">Drop a video anywhere, or start a new breakdown. Every shot classified: filmed, AI, coded, uncertain.</p>
+<button class="primary" onclick="show('new')">New breakdown</button>
+<div id="homeGrid" class="grid" style="margin-top:28px"></div>
+</section>
+<section id="new" class="page">
+<div class="eyebrow">NEW BREAKDOWN</div><h1>Break down a video</h1>
+<p class="sub">Accepted formats: mp4, mov, mkv, webm.</p>
+<div class="drop" id="drop">Drop a video here, or paste its full path below</div>
+<label>Video path</label><input id="video" placeholder="C:\Videos\reference.mp4">
+<label>Report language</label>
+<select id="lang"><option value="en">English</option><option value="zh">Chinese</option></select>
+<label><input type="checkbox" id="vlm" style="width:auto"> Use vision model (needs API key in Settings)</label>
+<div id="checks" style="margin:18px 0"></div>
+<button class="primary" id="run">Run breakdown</button>
+<button class="ghost" onclick="preflight()">Check setup</button>
+<div id="running" style="display:none;margin-top:24px">
+<progress></progress><pre id="log"></pre></div>
+</section>
+<section id="library" class="page">
+<div class="eyebrow">LIBRARY</div><h1>All breakdowns</h1>
+<p class="sub">Stored in Documents\rea-video-breakdowns.</p>
+<div id="libGrid" class="grid"></div>
+</section>
+<section id="settings" class="page">
+<div class="eyebrow">SETTINGS</div><h1>Settings</h1>
+<div class="card"><h3>Vision model API key</h3>
+<p><small>Stored in Windows Credential Manager. The value is never displayed or logged.</small></p>
+<label>Gemini API key</label><input id="key" type="password" autocomplete="off">
+<p id="keyState"><small></small></p>
+<button class="primary" onclick="saveKey()">Save key</button></div>
+<div class="card"><h3>About</h3><p><small>rea-video Studio 0.5.0 · Rust + WebView2 shell ·
+rea-video engine (Apache-2.0, JuneYaooo) · unsigned build</small></p></div>
+</section>
+</main>
+<script>
+const invoke = window.__TAURI__.core.invoke;
+const listen = window.__TAURI__.event.listen;
+function show(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===p));
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+if(p==='home'||p==='library')loadLib();}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
+async function loadLib(){try{const items=await invoke('list_library');
+const html=items.length?items.map(i=>`<div class="card"><h3>${i.name}</h3>
+<p><small>${i.shots} shots · ${i.verdict||''}</small></p>
+<button class="ghost" onclick="invoke('open_path',{path:'${i.path.replace(/\\/g,'\\\\')}'})">Open folder</button></div>`).join('')
+:'<div class="card"><h3>No breakdowns yet</h3><p><small>Your first one will appear here.</small></p></div>';
+homeGrid.innerHTML=html;libGrid.innerHTML=html;}catch(e){}}
+async function preflight(){const c=await invoke('preflight');
+checks.innerHTML=c.map(x=>`<p><span class="badge ${x.ok?'pass':'fail'}">${x.ok?'PASS':'FAIL'}</span> ${x.name} <small>${x.detail}</small></p>`).join('');}
+listen('engine-log',e=>{log.textContent+=e.payload+'\n';log.scrollTop=log.scrollHeight;});
+run.onclick=async()=>{running.style.display='block';log.textContent='';run.disabled=true;
+try{const out=await invoke('run_breakdown',{video:video.value,lang:lang.value,vlm:vlm.checked});
+log.textContent+='\nDone: '+out+'\n';show('library');}
+catch(e){log.textContent+='\nFailed: '+e+'\n';}run.disabled=false;};
+async function saveKey(){await invoke('save_api_key',{provider:'gemini',key:key.value});
+key.value='';keyState.innerHTML='<small>Saved in Windows Credential Manager.</small>';}
+invoke('has_api_key',{provider:'gemini'}).then(h=>{
+if(h)keyState.innerHTML='<small>A key is already stored in Windows Credential Manager.</small>';});
+loadLib();
+</script></body></html>

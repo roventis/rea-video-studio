@@ -1,6 +1,6 @@
 ; Inno Setup script for rea-video Studio. No WebView2 prerequisite, ever.
 #define AppName "rea-video Studio"
-#define AppVersion "0.4.0"
+#define AppVersion "0.5.0"
 #define AppExe "rea-video-studio.exe"
 
 [Setup]

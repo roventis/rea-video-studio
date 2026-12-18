@@ -32,7 +32,7 @@ from theme.tokens import BUCKET_LABELS, stylesheet, tokens
 from ui.timeline import TimelineWidget
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 VIDEO_FILTER = "Video (*.mp4 *.mov *.mkv *.webm);;All files (*)"
 
 

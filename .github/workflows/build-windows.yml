@@ -188,3 +188,35 @@ jobs:
             dist/rea-video-studio-setup.exe
             dist/rea-video-studio-*-source.zip
             dist/SHA256SUMS.txt
+
+  tauri:
+    # v0.5.0: Rust + WebView2 shell (owner decision 2026-12-17).
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: rea-video-studio-windows
+          path: dist
+      - name: Stage engine sidecar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force tauri/src-tauri/binaries | Out-Null
+          Copy-Item dist/rea-video-studio.exe tauri/src-tauri/binaries/rea-engine-x86_64-pc-windows-msvc.exe
+      - name: Install Rust + Tauri CLI
+        shell: pwsh
+        run: |
+          rustup update stable
+          cargo install tauri-cli --version "^2" --locked
+      - name: Build Tauri app (WebView2)
+        shell: pwsh
+        working-directory: tauri
+        run: cargo tauri build
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: rea-video-studio-tauri
+          path: |
+            tauri/src-tauri/target/release/rea-video-studio.exe
+            tauri/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

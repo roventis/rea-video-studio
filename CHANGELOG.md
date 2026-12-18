@@ -4,6 +4,21 @@ All notable changes to rea-video Studio are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-17
+
+### Changed
+- New logo: play glyph from discrete shot blocks in a film frame;
+  full icon set (.ico 16-256, mono variants, tray variant), docs/brand.md
+  with WCAG AA contrast table; light-theme accent/semantic tokens
+  darkened to meet AA.
+- New Rust + WebView2 (Tauri 2) shell in tauri/ per owner decision
+  2026-12-17, reversing the previous no-WebView2 rule for this app.
+  Premium web UI (Home/New/Library/Settings), engine ships as sidecar,
+  API keys in Windows Credential Manager via Rust keyring.
+  The PySide6 build remains in the release during transition.
+  Unsigned; no speed/GPU claims. DPI 125/150/200% checks are for the
+  owner's PC.
+
 ## [0.4.0] - 2026-12-17
 
 ### Changed
