@@ -8,7 +8,7 @@ ORANGE, AMBER = (255, 107, 61), (255, 176, 58)
 # Semantic block colours (classification mapping in docs/brand.md):
 # filmed green, AI violet, coded blue, uncertain yellow (was amber
 # #e3a33b - clashed with safelight orange frame; changed to #ffd43b)
-BLOCKS = [(95, 191, 122), (169, 139, 255), (90, 180, 230), (255, 212, 59)]
+BLOCKS = [(95, 191, 122), (169, 139, 255), (90, 180, 230), (168, 116, 8)]  # uncertain bronze #a87408 = tokens.py
 
 
 def lerp(a, b, t):
@@ -38,31 +38,25 @@ def mark(size=1024, mono=None, tray=False):
             [m, m, S - m, S - m], r, outline=255, width=w)
         img.paste(gradient(S), (0, 0), mask)
         d = ImageDraw.Draw(img)
-    # Play triangle silhouette from discrete blocks: a grid clipped to
-    # a triangle (wide at left, point at right) so it reads as "play".
+    # True play triangle from discrete blocks: column heights
+    # 5-4-3-2-1, widest edge left, single point right.
     if tray:
-        # 4 blocks, thick frame: 2 tall left, 1 mid, 1 point
-        cells = [(0, 0), (0, 1), (1, 0), (2, 0)]
-        gx, gy, gw, gh = S*0.30, S*0.28, S*0.46, S*0.44
-        cw, ch = gw/3, gh/2
-        for i, (cx, cy_) in enumerate(cells):
-            y = gy + (cy_ * ch if cx == 0 else gh/2 - ch/2)
-            d.rounded_rectangle([gx+cx*cw+4, y+4, gx+(cx+1)*cw-4, y+ch-4],
-                radius=int(cw*0.16), fill=(mono or BLOCKS[i % 4]) + (255,))
+        # Simplified: plain triangle + thick frame (legible at 16px)
+        d.polygon([(S*0.34, S*0.30), (S*0.34, S*0.70), (S*0.72, S*0.50)],
+                  fill=(mono or ORANGE) + (255,))
     else:
-        cols, rows = 5, 5
-        gx, gy, gw, gh = S*0.31, S*0.27, S*0.44, S*0.46
-        cw, ch = gw/cols, gh/rows; gap = cw*0.16; n = 0
-        for cx in range(cols):
-            # triangle: allowed half-height shrinks toward the point
-            half = (rows/2) * (1 - cx/cols) + 0.5
-            for ry in range(rows):
-                if abs(ry - (rows-1)/2) < half:
-                    col = mono or BLOCKS[n % 4]; n += 1
-                    d.rounded_rectangle(
-                        [gx+cx*cw+gap/2, gy+ry*ch+gap/2,
-                         gx+(cx+1)*cw-gap/2, gy+(ry+1)*ch-gap/2],
-                        radius=int(cw*0.18), fill=col + (255,))
+        heights = [5, 4, 3, 2, 1]
+        gx, gy, gw, gh = S*0.30, S*0.26, S*0.46, S*0.48
+        cw, ch = gw/5, gh/5; gap = cw*0.15; n = 0
+        for cx, hcount in enumerate(heights):
+            start = (5 - hcount) / 2
+            for k in range(hcount):
+                ry = start + k
+                col = mono or BLOCKS[n % 4]; n += 1
+                d.rounded_rectangle(
+                    [gx+cx*cw+gap/2, gy+ry*ch+gap/2,
+                     gx+(cx+1)*cw-gap/2, gy+(ry+1)*ch-gap/2],
+                    radius=int(cw*0.18), fill=col + (255,))
     return img.resize((size, size), Image.LANCZOS)
 
 

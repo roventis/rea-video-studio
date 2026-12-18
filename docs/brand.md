@@ -37,11 +37,14 @@ muted #a3a8bd; light bg #f4f1ea, accent #c23a18.
 | Green | #5fbf7a | Filmed |
 | Violet | #a98bff | AI-generated |
 | Blue | #5ab4e6 | Coded |
-| Yellow | #ffd43b | Uncertain |
+| Bronze | #a87408 | Uncertain |
 Frame gradient safelight orange #ff6b3d -> amber #ffb03a is brand accent.
-Uncertain was amber #e3a33b, which clashed with the orange frame
-(adjacent hues, similar lightness); changed to yellow #ffd43b in the
-logo. UI uncertain token remains #e3a33b dark / #8a5408 light for text
-contrast; logo yellow is for the mark only.
-Tray variant: 4 blocks, thicker frame stroke, legible at 16px (100%)
-and 20px (125%).
+Uncertain decision (option b, unified): logo and tokens.py both use
+**#a87408** in dark and light. Amber #e3a33b clashed with the orange
+frame; yellow #ffd43b failed light-background contrast (1.26:1).
+#a87408 contrast: dark bg 4.77:1 (AA text pass), light bg 3.60:1
+(AA large text / badge / graphic pass; not AA small body text on
+light — uncertain is used as badge/label, never body copy).
+No single yellow/amber can pass 4.5:1 on both backgrounds
+(max achievable minimum ratio is ~4.1:1).
+Tray variant: plain triangle + thick frame (simplified mark).

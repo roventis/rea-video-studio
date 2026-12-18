@@ -30,7 +30,7 @@ DARK = {
     "filmed": "#5fbf7a",
     "ai": "#a98bff",
     "coded": "#5ab4e6",
-    "uncertain": "#e3a33b",
+    "uncertain": "#a87408",  # = logo uncertain (brand.md)
     "danger": "#ef5a4f",
     "pass": "#5fbf7a", "warn": "#e3a33b", "fail": "#ef5a4f",
     "log_bg": "#070a12",
@@ -55,7 +55,7 @@ LIGHT = {
     "filmed": "#25703c",
     "ai": "#6a4fd0",
     "coded": "#1b72ad",
-    "uncertain": "#8a5408",
+    "uncertain": "#a87408",  # = logo uncertain (brand.md)
     "danger": "#c53a30",
     "pass": "#25703c", "warn": "#8a5408", "fail": "#c53a30",
     "log_bg": "#ffffff",
