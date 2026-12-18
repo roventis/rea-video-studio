@@ -4,6 +4,19 @@ All notable changes to rea-video Studio are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-17
+
+### Changed
+- Premium redesign ("million-dollar" pass) using the workspace design
+  skills (ui-design-system, premium-frontend-ui, better-ui,
+  ui-final-polish, typography-first, color-accessibility-guide):
+  deep ink-navy edit bay, layered surfaces, safelight-to-amber gradient
+  primary actions and progress, pill nav with accent-tint selected
+  state, concentric radius scale, 8pt grid, larger type scale,
+  styled scrollbars/menus/tooltips/sliders/tables/group boxes,
+  visible focus rings. Functionality and automation selectors
+  unchanged; verified by the same CI GUI run.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

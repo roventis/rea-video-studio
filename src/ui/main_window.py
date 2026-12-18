@@ -32,7 +32,7 @@ from theme.tokens import BUCKET_LABELS, stylesheet, tokens
 from ui.timeline import TimelineWidget
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 VIDEO_FILTER = "Video (*.mp4 *.mov *.mkv *.webm);;All files (*)"
 
 
@@ -127,6 +127,11 @@ class MainWindow(QMainWindow):
             logo.setPixmap(pix)
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(logo)
+        brand = QLabel("rea-video\nSTUDIO")
+        brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brand.setObjectName("caption")
+        layout.addWidget(brand)
+        layout.addSpacing(14)
         self.nav_buttons: list[QToolButton] = []
         for i, (label, page) in enumerate(
                 [("Home", 0), ("New\nBreakdown", 1), ("Library", 2), ("Settings", 4)]):
@@ -180,10 +185,14 @@ class MainWindow(QMainWindow):
     def _home_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+        eyebrow = QLabel("FILM-LAB SUITE")
+        eyebrow.setObjectName("caption")
+        layout.addWidget(eyebrow)
         title = QLabel("Recent breakdowns")
-        title.setObjectName("h1")
+        title.setObjectName("hero")
         layout.addWidget(title)
-        sub = QLabel("Drop a video anywhere, or start a new breakdown.")
+        sub = QLabel("Drop a video anywhere, or start a new breakdown. "
+                      "Every shot classified: filmed, AI, coded, uncertain.")
         sub.setObjectName("muted")
         layout.addWidget(sub)
         self.home_grid = QGridLayout()
